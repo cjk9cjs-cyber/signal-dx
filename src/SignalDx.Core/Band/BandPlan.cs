@@ -66,6 +66,18 @@ public static class BandPlan
             p.Band.Equals(band, StringComparison.OrdinalIgnoreCase) &&
             p.Mode.Equals(mode, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// Preset to QSY to when the operator switches mode on the current band (e.g. 20m FT8 → 20m WSPR2).
+    /// Null when the dial is already on a frequency of the new mode, or the band has no preset for it.
+    /// </summary>
+    public static BandPreset? PresetForModeSwitch(double dialMhz, string newMode)
+    {
+        if (string.IsNullOrWhiteSpace(newMode)) return null;
+        if (ForMode(newMode).Any(p => Math.Abs(p.DialMhz - dialMhz) < 0.00005))
+            return null;
+        return Find(BandFromMhz(dialMhz), newMode.Trim());
+    }
+
     public static IEnumerable<BandPreset> ForMode(string mode)
     {
         string m = string.IsNullOrWhiteSpace(mode) ? "FT8" : mode.Trim();

@@ -569,8 +569,20 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             Raise(nameof(TxHzToolTip));
             Raise(nameof(DecoderStatusText));
             CommandManager.InvalidateRequerySuggested();
+            ResetDecodesForModeChange();
+            QsyForModeSwitch(value);
             RebuildBandPresetList();
         }
+    }
+
+    /// <summary>Move the dial (and the radio, via the normal dial push) to this band's frequency for the new mode.</summary>
+    void QsyForModeSwitch(string newMode)
+    {
+        var preset = BandPlan.PresetForModeSwitch(DialMhz, newMode);
+        if (preset is null) return;
+        DialMhz = preset.DialMhz;
+        if (_cat.IsConnected)
+            Status = $"{preset.Band} {preset.Mode} → dial {preset.DialMhz:0.0000} MHz (sending to radio)";
     }
 
     static bool IsWsprModeName(string? mode) =>
@@ -3067,12 +3079,26 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// <summary>Clear Band Activity and RX Frequency when dial/band frequency changes.</summary>
     void ClearActivityPanesForDialChange()
     {
+        ClearActivityPanes();
+        RxHz = TxHz;
+    }
+
+    /// <summary>Clear both panes and drop any decode still running for the previous mode.</summary>
+    void ResetDecodesForModeChange()
+    {
+        _jtdxDecodeSeq++;
+        _deferTxUntilDecode = false;
+        ClearActivityPanes();
+    }
+
+    /// <summary>Empty Band Activity and RX Frequency without touching the Rx/Tx audio markers.</summary>
+    void ClearActivityPanes()
+    {
         SelectedActivityDecode = null;
         SelectedRxDecode = null;
         Activity.Clear();
         RxActivity.Clear();
         _rxHistorySuppressed = false;
-        RxHz = TxHz;
     }
 
     /// <summary>Set operator DialMhz/Band from a CAT frequency (Hz).</summary>
@@ -3207,6 +3233,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         Raise(nameof(IsFtDigiMode));
         Raise(nameof(TxHzToolTip));
         CommandManager.InvalidateRequerySuggested();
+        if (!string.Equals(previousMode, p.Mode, StringComparison.OrdinalIgnoreCase))
+            ResetDecodesForModeChange();
         Band = p.Band;
         _dialFromProgram = true;
         try { DialMhz = p.DialMhz; }
