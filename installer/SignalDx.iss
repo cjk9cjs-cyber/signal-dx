@@ -9,7 +9,7 @@
 #endif
 
 #define MyAppName "Signal DX"
-#define MyAppFullName "Signal DX Digital Decoder"
+#define MyAppFullName "Signal DX Digi Decoder"
 #define MyAppPublisher "K9CJS"
 #define MyAppURL "https://github.com/cjk9cjs-cyber/signal-dx"
 #define MyAppExeName "SignalDx.exe"

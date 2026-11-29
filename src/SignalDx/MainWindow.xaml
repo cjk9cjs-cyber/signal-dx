@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:SignalDx.Controls"
         xmlns:conv="clr-namespace:SignalDx.Converters"
-        Title="Signal DX Digital Decoder — Digi Console"
+        Title="Signal DX Digi Decoder — Digi Console"
         Icon="Assets/SignalDx.ico"
         Width="1440" Height="920"
         MinWidth="900" MinHeight="560"
@@ -93,7 +93,7 @@
           <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <DockPanel>
-          <TextBlock Text="SIGNAL DX" FontSize="22" FontWeight="Bold"
+          <TextBlock Text="SIGNAL DX DIGI DECODER" FontSize="22" FontWeight="Bold"
                      Foreground="{StaticResource AccentBrush}" Margin="0,0,18,0" VerticalAlignment="Center"/>
           <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
             <StackPanel Margin="0,0,18,0" VerticalAlignment="Center">
