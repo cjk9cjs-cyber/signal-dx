@@ -54,6 +54,14 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+Type: files; Name: "{group}\Signal DX.lnk"
+Type: files; Name: "{group}\Signal DX Digital Decoder.lnk"
+Type: files; Name: "{group}\Uninstall Signal DX.lnk"
+Type: files; Name: "{group}\Uninstall Signal DX Digital Decoder.lnk"
+Type: files; Name: "{autodesktop}\Signal DX.lnk"; Tasks: desktopicon
+Type: files; Name: "{autodesktop}\Signal DX Digital Decoder.lnk"; Tasks: desktopicon
+
 [Icons]
 Name: "{group}\{#MyAppFullName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\{cm:UninstallProgram,{#MyAppFullName}}"; Filename: "{uninstallexe}"
