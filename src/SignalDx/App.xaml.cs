@@ -1,5 +1,4 @@
 using System.Windows;
-using System.Windows.Threading;
 using SignalDx.Services;
 
 namespace SignalDx;
@@ -13,10 +12,7 @@ public partial class App : Application
         SettingsBackupService.ApplyPendingRestore();
         base.OnStartup(e);
 
-        var splash = new SplashWindow();
-        splash.Show();
-        splash.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
-
+        var splash = SplashHost.Show();
         var shownAt = DateTime.UtcNow;
         var main = new MainWindow();
         MainWindow = main;

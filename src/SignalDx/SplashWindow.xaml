@@ -6,6 +6,7 @@
         WindowStyle="None"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
+        Topmost="True"
         WindowStartupLocation="CenterScreen"
         Background="#0B1220"
         BorderBrush="#2A3A55"
@@ -26,12 +27,12 @@
                     <RectangleGeometry Rect="0,0,96,96" RadiusX="20" RadiusY="20"/>
                 </Image.Clip>
             </Image>
-            <TextBlock Text="SIGNAL DX DIGI DECODER"
+            <TextBlock Text="SIGNAL DX"
                        FontSize="26" FontWeight="Bold"
                        Foreground="#E7EEF8"
                        HorizontalAlignment="Center"
                        Margin="0,14,0,0"/>
-            <TextBlock Text="Digi Console"
+            <TextBlock Text="Digi Decoder"
                        FontSize="13"
                        Foreground="#8FA3BF"
                        HorizontalAlignment="Center"/>
@@ -43,11 +44,13 @@
         </StackPanel>
 
         <StackPanel Grid.Row="1">
-            <ProgressBar IsIndeterminate="True"
-                         Height="3"
-                         Foreground="#3FC0E0"
-                         Background="#182338"
-                         BorderThickness="0"/>
+            <Border x:Name="BarTrack" Height="3" Background="#182338" ClipToBounds="True">
+                <Border x:Name="BarSweep" Width="0" HorizontalAlignment="Left" Background="#3FC0E0">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="BarSweepOffset"/>
+                    </Border.RenderTransform>
+                </Border>
+            </Border>
             <DockPanel Margin="0,8,0,0">
                 <TextBlock x:Name="VersionText"
                            DockPanel.Dock="Right"
