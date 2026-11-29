@@ -106,6 +106,7 @@ public sealed class StationSettings
     public int UdpCompanionPort { get; set; } = 2237;
     public bool AdifAppendEnabled { get; set; } = true;
     public string AdifPath { get; set; } = "";
+    public string ExportFolder { get; set; } = "";
     public bool ClubLogEnabled { get; set; }
     public string ClubLogEmail { get; set; } = "";
     public string ClubLogPassword { get; set; } = "";

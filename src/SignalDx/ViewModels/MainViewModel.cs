@@ -212,6 +212,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ConnectCatCommand = new RelayCommand(() => _ = ConnectCatAsync());
         DisconnectCatCommand = new RelayCommand(() => _ = DisconnectCatAsync());
         ExportAdifCommand = new RelayCommand(ExportAdif);
+        ExportSelectedAdifCommand = new RelayCommand(() => ExportSelected(asAdif: true));
+        ExportSelectedTxtCommand = new RelayCommand(() => ExportSelected(asAdif: false));
+        BrowseAdifPathCommand = new RelayCommand(BrowseAdifPath);
+        BrowseExportFolderCommand = new RelayCommand(BrowseExportFolder);
+        OpenExportFolderCommand = new RelayCommand(OpenExportFolder);
         BackupSettingsCommand = new RelayCommand(BackupSettings);
         RestoreSettingsCommand = new RelayCommand(RestoreSettings);
         WsprTxNextCommand = new RelayCommand(ArmWsprTxNext, () => IsWsprMode && !IsTransmitting);
@@ -394,6 +399,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ICommand ConnectCatCommand { get; }
     public ICommand DisconnectCatCommand { get; }
     public ICommand ExportAdifCommand { get; }
+    public ICommand ExportSelectedAdifCommand { get; }
+    public ICommand ExportSelectedTxtCommand { get; }
+    public ICommand BrowseAdifPathCommand { get; }
+    public ICommand BrowseExportFolderCommand { get; }
+    public ICommand OpenExportFolderCommand { get; }
     public ICommand BackupSettingsCommand { get; }
     public ICommand RestoreSettingsCommand { get; }
     public ICommand WsprTxNextCommand { get; }
@@ -2592,6 +2602,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         get => _settings.AdifPath;
         set { _settings.AdifPath = value; Raise(); }
+    }
+
+    public string ExportFolder
+    {
+        get => ExportPaths.Effective(_settings.ExportFolder);
+        set { _settings.ExportFolder = value.Trim(); Raise(); }
     }
 
     public bool ClubLogEnabled
@@ -5286,18 +5302,72 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         });
     }
 
-    void ExportAdif()
+    readonly List<QsoEntry> _exportSelection = [];
+
+    public void SetExportSelection(IEnumerable<QsoEntry> entries)
+    {
+        _exportSelection.Clear();
+        _exportSelection.AddRange(entries);
+    }
+
+    void ExportSelected(bool asAdif)
+    {
+        if (_exportSelection.Count == 0)
+        {
+            Status = "Select one or more QSOs in Settings → Logbooks first.";
+            return;
+        }
+
+        string ext = asAdif ? "adi" : "txt";
+        string dir = ExportPaths.Ensure(_settings.ExportFolder);
+        string path = Path.Combine(dir, $"signal-dx-selected-{DateTime.Now:yyyyMMdd-HHmmss}.{ext}");
+
+        var ordered = _exportSelection.OrderBy(e => e.UtcStart).ToList();
+        if (asAdif)
+            AdifExporter.WriteAll(path, ordered);
+        else
+            TxtExporter.WriteAll(path, ordered);
+        Status = $"Exported {ordered.Count} QSO(s) → {path}";
+    }
+
+    void BrowseExportFolder()
+    {
+        var dlg = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = "Choose the output folder for exported QSOs",
+            InitialDirectory = ExportPaths.Ensure(_settings.ExportFolder)
+        };
+        if (dlg.ShowDialog() != true) return;
+        ExportFolder = dlg.FolderName;
+    }
+
+    void OpenExportFolder()
+    {
+        string dir = ExportPaths.Ensure(_settings.ExportFolder);
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dir) { UseShellExecute = true });
+    }
+
+    void BrowseAdifPath()
     {
         var dlg = new SaveFileDialog
         {
             Filter = "ADIF (*.adi)|*.adi|All files (*.*)|*.*",
-            FileName = "signal-dx-export.adi",
+            FileName = string.IsNullOrWhiteSpace(AdifPath) ? AdifExporter.DefaultPath : AdifPath,
             AddExtension = true,
-            DefaultExt = "adi"
+            DefaultExt = "adi",
+            OverwritePrompt = false,
+            Title = "Choose the ADIF file to append QSOs to (new or existing)"
         };
         if (dlg.ShowDialog() != true) return;
-        AdifExporter.WriteAll(dlg.FileName, Log);
-        Status = $"Exported ADIF → {dlg.FileName}";
+        AdifPath = dlg.FileName;
+    }
+
+    void ExportAdif()
+    {
+        string dir = ExportPaths.Ensure(_settings.ExportFolder);
+        string path = Path.Combine(dir, $"signal-dx-full-log-{DateTime.Now:yyyyMMdd-HHmmss}.adi");
+        AdifExporter.WriteAll(path, Log);
+        Status = $"Exported {Log.Count} QSO(s) as ADIF → {path}";
     }
 
     async Task SaveSettingsAsync()

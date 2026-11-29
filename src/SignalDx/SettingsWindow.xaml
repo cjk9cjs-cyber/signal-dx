@@ -282,14 +282,61 @@
             <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
                     BorderThickness="1" Padding="12" Margin="0,0,0,12">
               <StackPanel>
+                <TextBlock Text="Output folder" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
+                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
+                           Text="Where exported QSOs (selected ADIF or TXT) and the full ADIF export are saved. Files get a timestamped name, so earlier exports are not overwritten."/>
+                <DockPanel>
+                  <Label Content="Folder" DockPanel.Dock="Left"/>
+                  <Button Content="Open" Command="{Binding OpenExportFolderCommand}" DockPanel.Dock="Right"
+                          Margin="8,0,0,0" Padding="10,2"/>
+                  <Button Content="Browse…" Command="{Binding BrowseExportFolderCommand}" DockPanel.Dock="Right"
+                          Margin="8,0,0,0" Padding="10,2"/>
+                  <TextBox Text="{Binding ExportFolder, UpdateSourceTrigger=PropertyChanged}"/>
+                </DockPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+                    BorderThickness="1" Padding="12" Margin="0,0,0,12">
+              <StackPanel>
                 <TextBlock Text="ADIF file" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
                 <CheckBox Content="Append each logged QSO to ADIF file" IsChecked="{Binding AdifAppendEnabled}" Margin="0,0,0,8"/>
                 <DockPanel>
                   <Label Content="Path" DockPanel.Dock="Left"/>
+                  <Button Content="Browse…" Command="{Binding BrowseAdifPathCommand}" DockPanel.Dock="Right"
+                          Margin="8,0,0,0" Padding="10,2"/>
                   <TextBox Text="{Binding AdifPath, UpdateSourceTrigger=PropertyChanged}"/>
                 </DockPanel>
                 <Button Content="Export full log as ADIF…" Command="{Binding ExportAdifCommand}"
                         HorizontalAlignment="Left" Margin="0,10,0,0"/>
+              </StackPanel>
+            </Border>
+
+            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+                    BorderThickness="1" Padding="12" Margin="0,0,0,12">
+              <StackPanel>
+                <TextBlock Text="Export selected QSOs" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
+                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
+                           Text="Select one or more QSOs (Ctrl+click or Shift+click), then export only those as ADIF or plain text."/>
+                <ListBox x:Name="ExportQsoList" ItemsSource="{Binding Log}" SelectionMode="Extended" Height="180">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock>
+                        <Run Text="{Binding UtcStart, StringFormat=yyyy-MM-dd HH:mm, Mode=OneWay}"/>
+                        <Run Text="   "/>
+                        <Run Text="{Binding DxCall, Mode=OneWay}" FontWeight="SemiBold"/>
+                        <Run Text="   "/>
+                        <Run Text="{Binding Band, Mode=OneWay}"/>
+                        <Run Text=" "/>
+                        <Run Text="{Binding Mode, Mode=OneWay}"/>
+                      </TextBlock>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+                <WrapPanel Margin="0,10,0,0">
+                  <Button Content="Export selected as ADIF…" Command="{Binding ExportSelectedAdifCommand}" Margin="0,0,8,0"/>
+                  <Button Content="Export selected as TXT…" Command="{Binding ExportSelectedTxtCommand}"/>
+                </WrapPanel>
               </StackPanel>
             </Border>
 
