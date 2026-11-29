@@ -59,6 +59,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     readonly DispatcherTimer _heartbeat = new() { Interval = TimeSpan.FromSeconds(15) };
     readonly DispatcherTimer _settingsPersistTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     readonly DispatcherTimer _dialPushTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    readonly DispatcherTimer _statusHoldTimer = new();
+    static readonly TimeSpan StatusHoldTime = TimeSpan.FromSeconds(8);
+    string? _pendingStatus;
+    DateTime _statusShownUtc = DateTime.MinValue;
     bool _dialFromProgram;
 
     StationSettings _settings;
@@ -306,6 +310,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _clock.Tick += OnClock;
         _spectrumTimer.Tick += OnSpectrumTick;
         _heartbeat.Tick += (_, _) => _external.Heartbeat(_settings);
+        _statusHoldTimer.Tick += (_, _) =>
+        {
+            if (_pendingStatus is { } pending) ShowStatus(pending);
+        };
         _external.ReplyReceived += reply => RunOnUi(() => OnWsjtxReply(reply));
         _settingsPersistTimer.Tick += (_, _) =>
         {
@@ -1729,7 +1737,29 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string Status
     {
         get => _status;
-        set => SetField(ref _status, value);
+        set
+        {
+            var shownFor = DateTime.UtcNow - _statusShownUtc;
+            if (shownFor < StatusHoldTime)
+            {
+                _pendingStatus = value;
+                if (!_statusHoldTimer.IsEnabled)
+                {
+                    _statusHoldTimer.Interval = StatusHoldTime - shownFor;
+                    _statusHoldTimer.Start();
+                }
+                return;
+            }
+            ShowStatus(value);
+        }
+    }
+
+    void ShowStatus(string value)
+    {
+        _statusHoldTimer.Stop();
+        _pendingStatus = null;
+        _statusShownUtc = DateTime.UtcNow;
+        SetField(ref _status, value);
     }
 
     public string CatStatus
