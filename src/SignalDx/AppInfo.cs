@@ -5,7 +5,7 @@ namespace SignalDx;
 /// <summary>Static about / version metadata for Settings → About.</summary>
 public static class AppInfo
 {
-    public const string ProductName = "Signal DX";
+    public const string ProductName = "Signal DX Digital Decoder";
     public const string CreatorName = "CJ Schmit";
     public const string CreatorCall = "K9CJS";
     public const string CreatorEmail = "cj.k9cjs@gmail.com";
@@ -15,7 +15,7 @@ public static class AppInfo
     /// Date this assembly version was cut. Update with every version bump
     /// (see .cursor/rules/bump-version.mdc).
     /// </summary>
-    public static readonly DateOnly VersionDate = new(2026, 11, 28); // 2.25.5
+    public static readonly DateOnly VersionDate = new(2026, 11, 28); // 2.25.6
 
     public static string Version
     {

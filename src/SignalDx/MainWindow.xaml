@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:SignalDx.Controls"
         xmlns:conv="clr-namespace:SignalDx.Converters"
-        Title="Signal DX — Digi Console"
+        Title="Signal DX Digital Decoder — Digi Console"
         Icon="Assets/SignalDx.ico"
         Width="1440" Height="920"
         MinWidth="900" MinHeight="560"
