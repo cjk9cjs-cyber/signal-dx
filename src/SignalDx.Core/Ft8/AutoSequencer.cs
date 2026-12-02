@@ -153,7 +153,7 @@ public sealed class AutoSequencer
     /// </summary>
     public void ArmFromDecode(string message, StationSettings station, string measuredReport)
     {
-        message = Ft8MessageBuilder.UnwrapHashedTokens(message);
+        message = Ft8MessageBuilder.UnwrapHashedTokens(Ft8MessageBuilder.StripDecodeDecorations(message));
         var parts = message.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length < 2) return;
 
@@ -243,7 +243,7 @@ public sealed class AutoSequencer
     public bool TryAdvanceFromDecode(string message, StationSettings station)
     {
         if (string.IsNullOrWhiteSpace(message)) return false;
-        message = Ft8MessageBuilder.UnwrapHashedTokens(message);
+        message = Ft8MessageBuilder.UnwrapHashedTokens(Ft8MessageBuilder.StripDecodeDecorations(message));
         var parts = message.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length < 2) return false;
 

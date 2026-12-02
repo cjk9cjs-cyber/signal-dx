@@ -1967,20 +1967,21 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (hit is null) return;
         if (HashedCallHint.IsUnresolved(hit))
         {
-            Status = HashedCallStatus(hit);
+            ShowStatus(HashedCallStatus(hit));
             return;
         }
         ApplySelectedDecode(hit);
         if (string.IsNullOrWhiteSpace(DxCall))
         {
-            Status = "No callsign on that decode — TX not armed.";
+            ShowStatus("No callsign on that decode — TX not armed.");
             return;
         }
 
         // Watch them on RX only — never move Tx Hz unless the operator (or Lock Tx=Rx) changes it.
         RxHz = hit.Hz;
 
-        // Reply in the opposite 15s period from the decode we just heard.
+        // Reply in the opposite FT8/FT4 period from the decode we just heard.
+        // FT4 odd periods need SnapFt4DecodeUtc (via IsEvenPeriod) so HHMMSS :07/:22/… are odd.
         TxEven = !IsEvenPeriod(hit.Utc);
 
         // User explicitly chose a station — leave CQ hold / any leftover WSPR beacon.
@@ -1988,7 +1989,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _manualTxOverride = false;
         if (IsWsprMode)
         {
-            Status = "WSPR-2 is beacon-only — switch to FT8/FT4 to call a station.";
+            ShowStatus("WSPR-2 is beacon-only — switch to FT8/FT4 to call a station.");
             return;
         }
 
@@ -2055,10 +2056,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         // Correct odd/even period → key now even mid-sequence (unkeys at period end).
         if (TryStartTxNowIfOurSlot())
+        {
+            // Force past the 8s status hold so double-click arming is visible immediately.
+            ShowStatus(Status);
             return;
+        }
 
         string period = TxEven ? "even" : "odd";
-        Status = $"TX armed → {DxCall} @ {TxHz} Hz ({period})  ({FreeText})";
+        ShowStatus($"TX armed → {DxCall} @ {TxHz} Hz ({period})  ({FreeText})");
     }
 
     /// <summary>
@@ -2118,9 +2123,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     bool IsEvenPeriod(DateTime utc)
     {
         double slotSec = _timing.SlotSeconds > 0 ? _timing.SlotSeconds : 15;
-        double totalSec = (utc.ToUniversalTime() - DateTime.UnixEpoch).TotalSeconds;
-        int slot = (int)Math.Floor(totalSec / slotSec);
-        return (slot & 1) == 0;
+        // FT4 decode HHMMSS truncates odd period starts (7.5→7); snap so reply TxEven is correct.
+        return SlotTiming.IsEvenPeriodAt(utc, slotSec);
     }
 
     public int SelectedInputIndex =>

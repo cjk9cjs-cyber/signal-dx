@@ -50,6 +50,31 @@ public class Ft4ChannelEncoderTests
         Assert.True(timing.JustRolled);
     }
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(7, false)]   // truncated 7.5 → must classify as odd
+    [InlineData(15, true)]
+    [InlineData(22, false)]  // truncated 22.5
+    [InlineData(30, true)]
+    [InlineData(37, false)]
+    [InlineData(45, true)]
+    [InlineData(52, false)]
+    public void IsEvenPeriodAt_Ft4_SnapsTruncatedOddStarts(int second, bool expectEven)
+    {
+        var utc = new DateTime(2026, 12, 2, 22, 53, second, DateTimeKind.Utc);
+        Assert.Equal(expectEven, SlotTiming.IsEvenPeriodAt(utc, Ft4ChannelEncoder.SlotSeconds));
+    }
+
+    [Fact]
+    public void SnapFt4DecodeUtc_RestoresHalfSecondOnOddStarts()
+    {
+        var truncated = new DateTime(2026, 12, 2, 22, 53, 37, DateTimeKind.Utc);
+        var snapped = SlotTiming.SnapFt4DecodeUtc(truncated);
+        Assert.Equal(500, snapped.Millisecond);
+        Assert.False(SlotTiming.IsEvenPeriodAt(truncated, 7.5));
+        Assert.False(SlotTiming.IsEvenPeriodAt(snapped, 7.5));
+    }
+
     [Fact]
     public void EncodeSymbols_Ft4_WithoutFt4Code_Produces105Tones()
     {

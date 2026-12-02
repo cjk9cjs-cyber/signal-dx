@@ -96,6 +96,20 @@ public class JtdxDecoderTests
     }
 
     [Fact]
+    public void ParseOutput_Ft4_OddPeriodHhmmss_SnapsToOddSlot()
+    {
+        var svc = new JtdxDecoderService();
+        var station = new StationSettings { MyCall = "K9CJS", MyGrid = "EN52", Mode = "FT4" };
+        // JTDX prints odd FT4 starts truncated: 7.5 → 07, 22.5 → 22, 37.5 → 37.
+        string stdout = "225337  -10  0.1 1200 +  CQ G4WJS IO91\n";
+        var hits = svc.ParseOutput(
+            stdout, station, new DateTime(2026, 12, 2, 22, 53, 37, DateTimeKind.Utc), "FT4");
+        Assert.Single(hits);
+        Assert.Equal(500, hits[0].Utc.Millisecond);
+        Assert.False(SlotTiming.IsEvenPeriodAt(hits[0].Utc, Ft4ChannelEncoder.SlotSeconds));
+    }
+
+    [Fact]
     public void ParseOutput_reads_real_jtdx_bench_lines()
     {
         string path = Path.Combine(

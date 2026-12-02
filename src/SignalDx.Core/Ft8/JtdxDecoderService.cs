@@ -227,6 +227,9 @@ public sealed class JtdxDecoderService : IDisposable
             hh is >= 0 and <= 23 && mm is >= 0 and <= 59 && ss is >= 0 and <= 59)
         {
             utc = new DateTime(slotUtc.Year, slotUtc.Month, slotUtc.Day, hh, mm, ss, DateTimeKind.Utc);
+            // FT4 odd periods start on .5 s; decoder HHMMSS truncates 7.5→7, 22.5→22, …
+            if (mode.Equals("FT4", StringComparison.OrdinalIgnoreCase))
+                utc = SlotTiming.SnapFt4DecodeUtc(utc);
         }
 
         var parsed = Ft8MessageBuilder.Parse(message);

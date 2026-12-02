@@ -41,4 +41,32 @@ public sealed class SlotTiming
         JustRolled = SlotIndex != _lastSlot && _lastSlot >= 0;
         _lastSlot = SlotIndex;
     }
+
+    /// <summary>
+    /// JTDX/WSJT print FT4 period starts truncated to whole seconds
+    /// (<c>0, 7.5→7, 15, 22.5→22, …</c>). Those truncated odd starts still fall inside
+    /// the previous even 7.5 s slot unless the missing half-second is restored — otherwise
+    /// double-click / auto-seq always arms the odd reply period.
+    /// </summary>
+    public static DateTime SnapFt4DecodeUtc(DateTime utc)
+    {
+        if (utc.Kind == DateTimeKind.Unspecified)
+            utc = DateTime.SpecifyKind(utc, DateTimeKind.Utc);
+        utc = utc.ToUniversalTime();
+        // Truncated odd FT4 starts: :07, :22, :37, :52 (all sec % 15 == 7).
+        if (utc.Second % 15 == 7 && utc.Millisecond < 500)
+            return utc.AddMilliseconds(500 - utc.Millisecond);
+        return utc;
+    }
+
+    /// <summary>Even/odd for a decode timestamp, correcting FT4 HHMMSS truncation when needed.</summary>
+    public static bool IsEvenPeriodAt(DateTime utc, double slotSeconds)
+    {
+        double slotSec = slotSeconds > 0 ? slotSeconds : 15;
+        if (Math.Abs(slotSec - Ft4ChannelEncoder.SlotSeconds) < 0.01)
+            utc = SnapFt4DecodeUtc(utc);
+        double totalSec = (utc.ToUniversalTime() - DateTime.UnixEpoch).TotalSeconds;
+        int slot = (int)Math.Floor(totalSec / slotSec);
+        return (slot & 1) == 0;
+    }
 }

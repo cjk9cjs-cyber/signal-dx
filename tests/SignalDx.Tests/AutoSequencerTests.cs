@@ -89,6 +89,20 @@ public class AutoSequencerTests
     }
 
     [Fact]
+    public void ArmFromDecode_StripsFt4PlusAndTxArrow()
+    {
+        var station = new StationSettings { MyCall = "K9CJS", MyGrid = "EN52" };
+        var seq = new AutoSequencer();
+        seq.ArmFromDecode("+ CQ W1ABC FN42", station, "-10");
+        Assert.Equal("W1ABC", seq.DxCall);
+        Assert.Equal(QsoPhase.CallingDx, seq.Phase);
+
+        seq.Reset();
+        seq.ArmFromDecode("→ CQ W9XYZ EN52", station, "-12");
+        Assert.Equal("W9XYZ", seq.DxCall);
+    }
+
+    [Fact]
     public void ArmFromDecode_OtherQsoSelectsTransmitterNotCalled()
     {
         var station = new StationSettings { MyCall = "K9CJS", MyGrid = "EN52" };
