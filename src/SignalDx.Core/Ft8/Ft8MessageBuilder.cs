@@ -102,12 +102,25 @@ public static class Ft8MessageBuilder
     /// never the station being addressed — so Band Activity flags match the signal on air.
     /// CQ CALL GRID → CALL.  CALLED CALLER GRID/SNR → CALLER.
     /// </summary>
-    public static (string? DxCall, string? DxGrid, bool IsCq) Parse(string message)
+    /// <summary>
+    /// Strip local TX arrow and leftover mode glyphs (<c>~</c>/<c>+</c>/…) so CQ / call parsing
+    /// sees the real message tokens.
+    /// </summary>
+    public static string StripDecodeDecorations(string? message)
     {
-        // Strip local TX arrow if present.
         string msg = (message ?? "").Trim();
         if (msg.StartsWith('→') || msg.StartsWith("->", StringComparison.Ordinal))
             msg = msg.TrimStart('→', '-', '>', ' ').Trim();
+        if (msg.Length >= 2 &&
+            msg[0] is '~' or '+' or '#' or '@' or '$' or '&' or '*' or ':' &&
+            char.IsWhiteSpace(msg[1]))
+            msg = msg[1..].Trim();
+        return msg;
+    }
+
+    public static (string? DxCall, string? DxGrid, bool IsCq) Parse(string message)
+    {
+        string msg = StripDecodeDecorations(message);
 
         var parts = msg.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (parts.Length == 0) return (null, null, false);

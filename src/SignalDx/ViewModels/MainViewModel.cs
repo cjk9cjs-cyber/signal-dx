@@ -905,7 +905,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _waterfall.WsprDisplayMode = false;
             _waterfall.ChannelWidthHz = Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase) ? 90 : 50;
             _waterfall.SnapHz = 6.25;
-            _waterfall.SlotSeconds = Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase) ? 7 : 15;
+            _waterfall.SlotSeconds = Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase)
+                ? Ft4ChannelEncoder.SlotSeconds
+                : 15;
             _waterfall.TxHz = TxHz;
             _waterfall.RxHz = RxHz;
         }
@@ -1965,20 +1967,21 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (hit is null) return;
         if (HashedCallHint.IsUnresolved(hit))
         {
-            Status = HashedCallStatus(hit);
+            ShowStatus(HashedCallStatus(hit));
             return;
         }
         ApplySelectedDecode(hit);
         if (string.IsNullOrWhiteSpace(DxCall))
         {
-            Status = "No callsign on that decode — TX not armed.";
+            ShowStatus("No callsign on that decode — TX not armed.");
             return;
         }
 
         // Watch them on RX only — never move Tx Hz unless the operator (or Lock Tx=Rx) changes it.
         RxHz = hit.Hz;
 
-        // Reply in the opposite 15s period from the decode we just heard.
+        // Reply in the opposite FT8/FT4 period from the decode we just heard.
+        // FT4 odd periods need SnapFt4DecodeUtc (via IsEvenPeriod) so HHMMSS :07/:22/… are odd.
         TxEven = !IsEvenPeriod(hit.Utc);
 
         // User explicitly chose a station — leave CQ hold / any leftover WSPR beacon.
@@ -1986,7 +1989,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _manualTxOverride = false;
         if (IsWsprMode)
         {
-            Status = "WSPR-2 is beacon-only — switch to FT8/FT4 to call a station.";
+            ShowStatus("WSPR-2 is beacon-only — switch to FT8/FT4 to call a station.");
             return;
         }
 
@@ -2053,10 +2056,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         // Correct odd/even period → key now even mid-sequence (unkeys at period end).
         if (TryStartTxNowIfOurSlot())
+        {
+            // Force past the 8s status hold so double-click arming is visible immediately.
+            ShowStatus(Status);
             return;
+        }
 
         string period = TxEven ? "even" : "odd";
-        Status = $"TX armed → {DxCall} @ {TxHz} Hz ({period})  ({FreeText})";
+        ShowStatus($"TX armed → {DxCall} @ {TxHz} Hz ({period})  ({FreeText})");
     }
 
     /// <summary>
@@ -2115,9 +2122,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     bool IsEvenPeriod(DateTime utc)
     {
-        int slotSec = Math.Max(1, _timing.SlotSeconds);
-        long slot = (long)(utc.ToUniversalTime() - DateTime.UnixEpoch).TotalSeconds / slotSec;
-        return (slot & 1) == 0;
+        double slotSec = _timing.SlotSeconds > 0 ? _timing.SlotSeconds : 15;
+        // FT4 decode HHMMSS truncates odd period starts (7.5→7); snap so reply TxEven is correct.
+        return SlotTiming.IsEvenPeriodAt(utc, slotSec);
     }
 
     public int SelectedInputIndex =>
@@ -2617,6 +2624,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     static uint WsjtxTrPeriodSeconds(string? mode) => (mode ?? "").ToUpperInvariant() switch
     {
+        // WSJT-X UDP uses whole seconds; 7 is the conventional FT4 TR period field.
         "FT4" => 7,
         "WSPR" or "WSPR-2" => 120,
         _ => 15,
@@ -3645,7 +3653,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         DateTime slotUtc = _timing.UtcNow.AddSeconds(-(_timing.SlotSeconds > 0 ? _timing.SlotSeconds : 15));
         bool ft4 = Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase);
         bool wspr = IsWsprMode;
-        double slotSec = wspr ? WsprEncoder.SlotSeconds : ft4 ? 7.5 : 15.0;
+        double slotSec = wspr ? WsprEncoder.SlotSeconds : ft4 ? Ft4ChannelEncoder.SlotSeconds : 15.0;
 
         if (IgnoreOwnSignal && OverlapsOwnTx(slotUtc, slotSec))
         {
@@ -4454,9 +4462,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             }
             else
             {
-                double seconds = Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase) ? 6.0 : 12.64;
+                double seconds = Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase)
+                    ? Ft4ChannelEncoder.TxDurationSec
+                    : 12.64;
                 string? encoderExe = Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase)
-                    ? Ft8CodePaths.FindFt4Code()
+                    ? Ft8CodePaths.FindFt4Code() ?? Ft8CodePaths.FindFt8Code()
                     : Ft8CodePaths.FindFt8Code();
                 _txAudioCache = Ft8ToneGenerator.Generate(
                     message.Trim(), TxHz, seconds, drive01: 1.0, mode: Mode, codeExeHint: encoderExe);
@@ -4565,7 +4575,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             bool wspr = IsWsprMode;
             double seconds = wspr
                 ? WsprEncoder.SignalDurationSec + WsprEncoder.LeadInSec
-                : Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase) ? 6.0 : 12.64;
+                : Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase)
+                    ? Ft4ChannelEncoder.TxDurationSec
+                    : 12.64;
 
             // Cap TX to the remainder of this period so audio/PTT never spill
             // a full cycle into the next sequence.
@@ -4585,7 +4597,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             string? encoderExe = wspr
                 ? null
                 : Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase)
-                    ? Ft8CodePaths.FindFt4Code()
+                    ? Ft8CodePaths.FindFt4Code() ?? Ft8CodePaths.FindFt8Code()
                     : Ft8CodePaths.FindFt8Code();
             string cacheKey = TxAudioCacheKey(message);
             float[] audio;
@@ -4630,7 +4642,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 : _settings.OutputDeviceName;
             string encName = wspr
                 ? "wspr-enc"
-                : string.IsNullOrEmpty(encoderExe) ? "?" : Path.GetFileName(encoderExe);
+                : Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase) &&
+                  Ft8CodePaths.FindFt4Code() is null
+                    ? "ft8code+ft4"
+                    : string.IsNullOrEmpty(encoderExe) ? "?" : Path.GetFileName(encoderExe);
             float peak = 0;
             for (int i = 0; i < audio.Length; i += 32)
             {

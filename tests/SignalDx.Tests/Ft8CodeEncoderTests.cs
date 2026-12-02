@@ -37,4 +37,17 @@ public class Ft8CodeEncoderTests
         Assert.Equal(79, symbols.Length);
         Assert.Equal(new[] { 3, 1, 4, 0, 6, 5, 2 }, symbols.Take(7));
     }
+
+    [Fact]
+    public void EncodeSymbols_Ft4_DoesNotRequireFt4CodeExe()
+    {
+        string? exe = Ft8CodePaths.FindFt8Code();
+        if (exe is null)
+            return;
+
+        // Must succeed even when ft4code.exe is absent (this machine's WSJT install).
+        int[] symbols = Ft8CodeEncoder.EncodeSymbols("CQ K9CJS EN52", "FT4");
+        Assert.Equal(105, symbols.Length);
+        Assert.All(symbols, s => Assert.InRange(s, 0, 3));
+    }
 }

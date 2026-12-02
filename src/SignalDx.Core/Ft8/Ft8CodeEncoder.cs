@@ -5,12 +5,16 @@ using System.Text.RegularExpressions;
 namespace SignalDx.Ft8;
 
 /// <summary>
-/// Encodes FT8/FT4 free-text into the 79 (or FT4) channel symbols using WSJT-X
-/// <c>ft8code</c>/<c>ft4code</c>. Fake hash-based tones will not be decoded by other stations.
+/// Encodes FT8/FT4 free-text into the 79 (or FT4 105) channel symbols using WSJT-X
+/// <c>ft8code</c>/<c>ft4code</c>. When <c>ft4code.exe</c> is missing (common), FT4 falls
+/// back to packing via <c>ft8code</c> plus a managed FT4 channel encoder.
 /// </summary>
 public static class Ft8CodeEncoder
 {
     static readonly Regex ChannelDigits = new(@"[0-7]+", RegexOptions.Compiled);
+    static readonly Regex Packed77Bits = new(
+        @"Source-encoded message(?:,\s*77 bits)?\s*:\s*([01\s\r\n]+)",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public static int[] EncodeSymbols(string message, string mode = "FT8", string? codeExeHint = null)
     {
@@ -19,32 +23,48 @@ public static class Ft8CodeEncoder
             throw new InvalidOperationException("Empty TX message — nothing to encode.");
 
         bool ft4 = mode.Equals("FT4", StringComparison.OrdinalIgnoreCase);
-        string? exe = ft4
-            ? Ft8CodePaths.FindFt4Code(codeExeHint) ?? Ft8CodePaths.FindFt8Code(codeExeHint)
-            : Ft8CodePaths.FindFt8Code(codeExeHint);
+        if (ft4)
+            return EncodeFt4Symbols(msg, codeExeHint);
 
+        string? exe = Ft8CodePaths.FindFt8Code(codeExeHint);
         if (string.IsNullOrWhiteSpace(exe) || !File.Exists(exe))
             throw new InvalidOperationException(
                 "ft8code.exe not found. Install WSJT-X (expected under C:\\WSJT\\wsjtx\\bin) so Signal DX can encode real FT8.");
 
-        // FT4 uses ft4code when present; otherwise fall back is wrong — require matching tool.
-        if (ft4 && !Path.GetFileName(exe).Equals("ft4code.exe", StringComparison.OrdinalIgnoreCase))
-        {
-            string? ft4Exe = Ft8CodePaths.FindFt4Code(codeExeHint);
-            if (ft4Exe is null)
-                throw new InvalidOperationException(
-                    "ft4code.exe not found beside WSJT-X. Install a WSJT-X build that includes FT4 tools.");
-            exe = ft4Exe;
-        }
-
         string stdout = RunCode(exe, msg);
         int[] symbols = ParseChannelSymbols(stdout);
-        int expected = ft4 ? 105 : Ft8Timing.SymbolCount;
-        if (symbols.Length != expected)
+        if (symbols.Length != Ft8Timing.SymbolCount)
             throw new InvalidOperationException(
-                $"Encoder returned {symbols.Length} symbols (expected {expected}) for \"{msg}\".");
+                $"Encoder returned {symbols.Length} symbols (expected {Ft8Timing.SymbolCount}) for \"{msg}\".");
 
         return symbols;
+    }
+
+    static int[] EncodeFt4Symbols(string msg, string? codeExeHint)
+    {
+        // Prefer real ft4code when a WSJT-X build ships it.
+        string? ft4Exe = Ft8CodePaths.FindFt4Code(codeExeHint);
+        if (!string.IsNullOrWhiteSpace(ft4Exe) && File.Exists(ft4Exe))
+        {
+            string stdout = RunCode(ft4Exe, msg);
+            int[] symbols = ParseChannelSymbols(stdout);
+            if (symbols.Length != Ft4ChannelEncoder.SymbolCount)
+                throw new InvalidOperationException(
+                    $"ft4code returned {symbols.Length} symbols (expected {Ft4ChannelEncoder.SymbolCount}) for \"{msg}\".");
+            return symbols;
+        }
+
+        // Current WSJT-X / WSJT-X-improved installs often omit ft4code.exe.
+        // FT4 uses the same 77-bit pack77 payload as FT8 — pull it from ft8code, then
+        // build FT4 channel symbols in-process so TX/PTT can still key.
+        string? ft8Exe = Ft8CodePaths.FindFt8Code(codeExeHint);
+        if (string.IsNullOrWhiteSpace(ft8Exe) || !File.Exists(ft8Exe))
+            throw new InvalidOperationException(
+                "ft8code.exe not found. Install WSJT-X so Signal DX can pack FT4 messages.");
+
+        string ft8Out = RunCode(ft8Exe, msg);
+        byte[] payload = ParsePacked77(ft8Out);
+        return Ft4ChannelEncoder.EncodeFromPacked77(payload);
     }
 
     static string RunCode(string exe, string message)
@@ -84,7 +104,7 @@ public static class Ft8CodeEncoder
         return stdout;
     }
 
-    /// <summary>Parse the "Channel symbols (N tones):" digit groups from ft8code output.</summary>
+    /// <summary>Parse the "Channel symbols (N tones):" digit groups from ft8code/ft4code output.</summary>
     public static int[] ParseChannelSymbols(string stdout)
     {
         var lines = stdout.Replace("\r\n", "\n").Split('\n');
@@ -125,5 +145,16 @@ public static class Ft8CodeEncoder
         for (int i = 0; i < digits.Length; i++)
             symbols[i] = digits[i] - '0';
         return symbols;
+    }
+
+    /// <summary>Parse the 77-bit source-encoded payload printed by ft8code/ft4code.</summary>
+    public static byte[] ParsePacked77(string stdout)
+    {
+        Match m = Packed77Bits.Match(stdout ?? "");
+        if (!m.Success)
+            throw new InvalidOperationException("ft8code output missing 'Source-encoded message' 77-bit block.");
+
+        // Prefer the first 77-bit block (before scrambling notes on ft4code).
+        return Ft4ChannelEncoder.Packed77FromBitString(m.Groups[1].Value);
     }
 }

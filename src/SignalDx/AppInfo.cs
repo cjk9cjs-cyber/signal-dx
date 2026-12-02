@@ -15,7 +15,7 @@ public static class AppInfo
     /// Date this assembly version was cut. Update with every version bump
     /// (see .cursor/rules/bump-version.mdc).
     /// </summary>
-    public static readonly DateOnly VersionDate = new(2026, 11, 29); // 2.25.17
+    public static readonly DateOnly VersionDate = new(2026, 12, 2); // 2.25.20
 
     public static string Version
     {
@@ -52,8 +52,9 @@ public static class AppInfo
     public const string Acknowledgments =
         "Signal DX uses parts of other open amateur-radio projects:\n\n" +
         "• JTDX Contest — FT8/FT4 decoder (jtdxjt9) by Arvo Järve, ES1JA, and contributors.\n" +
-        "• WSJT-X — FT8/FT4 channel encoding (ft8code / ft4code) and the WSPR protocol by Joe Taylor, K1JT, " +
+        "• WSJT-X — FT8/FT4 message packing (ft8code) and the WSPR protocol by Joe Taylor, K1JT, " +
         "Steve Franke, K9AN, Bill Somerville, G4WJS, and the WSJT Development Group.\n" +
+        "• ft8_lib (Karlis Goba, YL3JG) — managed FT4 channel encoding when ft4code.exe is absent.\n" +
         "• WSPR Type-1 packing adapted from JTEncode / WsprSharp (Scott Harden, AJ4VD).\n\n" +
         "Those projects remain the property of their respective authors and are subject " +
         "to their own licenses. Signal DX is not affiliated with or endorsed by JTDX Contest or WSJT-X.";
