@@ -14,8 +14,10 @@ namespace SignalDx.Ft8;
 public sealed class JtdxDecoderService : IDisposable
 {
     static readonly Regex DecodeLine = new(
-        // HHMMSS  SNR  DT  Hz  ~  message  [*]
-        @"^\s*(?:(\d{6})\s+)?(-?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(?:[~#@$&*A-Za-z]\s+)?(.+?)\s*$",
+        // HHMMSS  SNR  DT  Hz  ~/+  message  [*]
+        // Mode marker must include '+' (FT4). Omitting it left "+ CALL …" in the message,
+        // so Parse treated the called station as the transmitter and painted the wrong flag.
+        @"^\s*(?:(\d{6})\s+)?(-?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(?:[~+#@$&*:A-Za-z]\s+)?(.+?)\s*$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     readonly HashSet<string> _heard = new(StringComparer.OrdinalIgnoreCase);
@@ -197,6 +199,11 @@ public sealed class JtdxDecoderService : IDisposable
         if (!m.Success) return null;
 
         string message = m.Groups[5].Value.Trim().TrimEnd('*').Trim();
+        // Belt-and-suspenders: drop a leftover mode glyph so flags stay on the transmitter.
+        if (message.Length >= 2 &&
+            message[0] is '~' or '+' or '#' or '@' or '$' or '&' or '*' or ':' &&
+            char.IsWhiteSpace(message[1]))
+            message = message[1..].Trim();
         if (string.IsNullOrWhiteSpace(message) ||
             (message.StartsWith('<') && !message.Contains(' ')))
             return null;

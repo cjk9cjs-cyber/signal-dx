@@ -62,6 +62,40 @@ public class JtdxDecoderTests
     }
 
     [Fact]
+    public void ParseOutput_Ft4PlusModeMarker_FlagsTransmitterNotCalled()
+    {
+        var svc = new JtdxDecoderService();
+        var station = new StationSettings { MyCall = "K9CJS", MyGrid = "EN52", Mode = "FT4" };
+        // FT4 uses '+' as the mode glyph. It must be stripped or DxCall becomes the called party.
+        string stdout =
+            """
+            225330  -10  0.1 1200 +  CQ G4WJS IO91
+            225330   -6  0.2 1500 +  K9CJS DL1ABC JO31
+            225330  -14  0.0 1800 +  W1ABC JA1XYZ PM95
+            <DecodeFinished>
+            """;
+
+        var hits = svc.ParseOutput(stdout, station, new DateTime(2026, 12, 2, 22, 53, 30, DateTimeKind.Utc), "FT4");
+        Assert.Equal(3, hits.Count);
+
+        var cq = hits.First(h => h.Hz == 1200);
+        Assert.Equal("CQ G4WJS IO91", cq.Message);
+        Assert.Equal("G4WJS", cq.DxCall);
+        Assert.True(cq.IsCq);
+        Assert.Equal("England", cq.Country);
+
+        var toMe = hits.First(h => h.Hz == 1500);
+        Assert.Equal("K9CJS DL1ABC JO31", toMe.Message);
+        Assert.Equal("DL1ABC", toMe.DxCall); // transmitter, not K9CJS
+        Assert.True(toMe.IsToMe);
+        Assert.Equal("Germany", toMe.Country);
+
+        var qso = hits.First(h => h.Hz == 1800);
+        Assert.Equal("JA1XYZ", qso.DxCall); // transmitter, not W1ABC
+        Assert.Equal("Japan", qso.Country);
+    }
+
+    [Fact]
     public void ParseOutput_reads_real_jtdx_bench_lines()
     {
         string path = Path.Combine(
