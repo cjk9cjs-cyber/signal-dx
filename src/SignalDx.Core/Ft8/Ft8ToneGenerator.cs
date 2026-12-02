@@ -1,7 +1,8 @@
 namespace SignalDx.Ft8;
 
 /// <summary>
-/// Synthesizes FT8/FT4 8-FSK TX audio from real channel symbols (via WSJT-X ft8code/ft4code).
+/// Synthesizes FT8 (8-FSK) / FT4 (4-FSK) TX audio from real channel symbols
+/// (WSJT-X ft8code/ft4code, or managed FT4 channel encode).
 /// </summary>
 public static class Ft8ToneGenerator
 {
@@ -19,6 +20,9 @@ public static class Ft8ToneGenerator
         string mode = "FT8",
         string? codeExeHint = null)
     {
+        bool ft4 = mode.Equals("FT4", StringComparison.OrdinalIgnoreCase);
+        if (ft4 && seconds <= 0)
+            seconds = Ft4ChannelEncoder.TxDurationSec;
         int[] symbols = Ft8CodeEncoder.EncodeSymbols(message, mode, codeExeHint);
         return Synthesize(symbols, baseHz, seconds, drive01, mode);
     }
@@ -34,8 +38,11 @@ public static class Ft8ToneGenerator
             throw new ArgumentException("No channel symbols.", nameof(symbols));
 
         bool ft4 = mode.Equals("FT4", StringComparison.OrdinalIgnoreCase);
-        double toneSpacing = ft4 ? 20.833333333 : Ft8Timing.ToneSpacingHz;
-        double symbolDur = ft4 ? (4.48 / 105.0) : Ft8Timing.SymbolDurationSec;
+        double toneSpacing = ft4 ? (1.0 / Ft4ChannelEncoder.SymbolPeriodSec) : Ft8Timing.ToneSpacingHz;
+        double symbolDur = ft4 ? Ft4ChannelEncoder.SymbolPeriodSec : Ft8Timing.SymbolDurationSec;
+        int maxTone = ft4 ? 3 : 7;
+        if (ft4 && seconds <= 0)
+            seconds = Ft4ChannelEncoder.TxDurationSec;
 
         int totalSamples = (int)(SampleRate * seconds);
         var audio = new float[totalSamples];
@@ -46,7 +53,7 @@ public static class Ft8ToneGenerator
         for (int i = 0; i < totalSamples; i++)
         {
             int symIdx = Math.Min((int)(i / samplesPerSymbol), symbols.Length - 1);
-            int tone = Math.Clamp(symbols[symIdx], 0, 7);
+            int tone = Math.Clamp(symbols[symIdx], 0, maxTone);
             double freq = baseHz + tone * toneSpacing;
             phase += 2 * Math.PI * freq / SampleRate;
             if (phase > Math.PI * 2)

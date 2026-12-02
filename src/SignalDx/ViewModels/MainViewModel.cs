@@ -905,7 +905,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _waterfall.WsprDisplayMode = false;
             _waterfall.ChannelWidthHz = Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase) ? 90 : 50;
             _waterfall.SnapHz = 6.25;
-            _waterfall.SlotSeconds = Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase) ? 7 : 15;
+            _waterfall.SlotSeconds = Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase)
+                ? Ft4ChannelEncoder.SlotSeconds
+                : 15;
             _waterfall.TxHz = TxHz;
             _waterfall.RxHz = RxHz;
         }
@@ -2115,8 +2117,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     bool IsEvenPeriod(DateTime utc)
     {
-        int slotSec = Math.Max(1, _timing.SlotSeconds);
-        long slot = (long)(utc.ToUniversalTime() - DateTime.UnixEpoch).TotalSeconds / slotSec;
+        double slotSec = _timing.SlotSeconds > 0 ? _timing.SlotSeconds : 15;
+        double totalSec = (utc.ToUniversalTime() - DateTime.UnixEpoch).TotalSeconds;
+        int slot = (int)Math.Floor(totalSec / slotSec);
         return (slot & 1) == 0;
     }
 
@@ -2617,6 +2620,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     static uint WsjtxTrPeriodSeconds(string? mode) => (mode ?? "").ToUpperInvariant() switch
     {
+        // WSJT-X UDP uses whole seconds; 7 is the conventional FT4 TR period field.
         "FT4" => 7,
         "WSPR" or "WSPR-2" => 120,
         _ => 15,
@@ -3645,7 +3649,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         DateTime slotUtc = _timing.UtcNow.AddSeconds(-(_timing.SlotSeconds > 0 ? _timing.SlotSeconds : 15));
         bool ft4 = Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase);
         bool wspr = IsWsprMode;
-        double slotSec = wspr ? WsprEncoder.SlotSeconds : ft4 ? 7.5 : 15.0;
+        double slotSec = wspr ? WsprEncoder.SlotSeconds : ft4 ? Ft4ChannelEncoder.SlotSeconds : 15.0;
 
         if (IgnoreOwnSignal && OverlapsOwnTx(slotUtc, slotSec))
         {
@@ -4454,9 +4458,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             }
             else
             {
-                double seconds = Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase) ? 6.0 : 12.64;
+                double seconds = Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase)
+                    ? Ft4ChannelEncoder.TxDurationSec
+                    : 12.64;
                 string? encoderExe = Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase)
-                    ? Ft8CodePaths.FindFt4Code()
+                    ? Ft8CodePaths.FindFt4Code() ?? Ft8CodePaths.FindFt8Code()
                     : Ft8CodePaths.FindFt8Code();
                 _txAudioCache = Ft8ToneGenerator.Generate(
                     message.Trim(), TxHz, seconds, drive01: 1.0, mode: Mode, codeExeHint: encoderExe);
@@ -4565,7 +4571,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             bool wspr = IsWsprMode;
             double seconds = wspr
                 ? WsprEncoder.SignalDurationSec + WsprEncoder.LeadInSec
-                : Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase) ? 6.0 : 12.64;
+                : Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase)
+                    ? Ft4ChannelEncoder.TxDurationSec
+                    : 12.64;
 
             // Cap TX to the remainder of this period so audio/PTT never spill
             // a full cycle into the next sequence.
@@ -4585,7 +4593,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             string? encoderExe = wspr
                 ? null
                 : Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase)
-                    ? Ft8CodePaths.FindFt4Code()
+                    ? Ft8CodePaths.FindFt4Code() ?? Ft8CodePaths.FindFt8Code()
                     : Ft8CodePaths.FindFt8Code();
             string cacheKey = TxAudioCacheKey(message);
             float[] audio;
@@ -4630,7 +4638,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 : _settings.OutputDeviceName;
             string encName = wspr
                 ? "wspr-enc"
-                : string.IsNullOrEmpty(encoderExe) ? "?" : Path.GetFileName(encoderExe);
+                : Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase) &&
+                  Ft8CodePaths.FindFt4Code() is null
+                    ? "ft8code+ft4"
+                    : string.IsNullOrEmpty(encoderExe) ? "?" : Path.GetFileName(encoderExe);
             float peak = 0;
             for (int i = 0; i < audio.Length; i += 32)
             {

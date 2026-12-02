@@ -46,8 +46,8 @@ public sealed class WaterfallControl : FrameworkElement
     const float WsprSignalGateDb = 4.5f;
     /// <summary>Frames a bin must stay hot before it is drawn. Noise peaks fail this; a real trace does not.</summary>
     const int TraceHold = 4;
-    /// <summary>Horizontal time-mark period (15 FT8, 7 FT4, 120 WSPR-2).</summary>
-    int _slotSeconds = 15;
+    /// <summary>Horizontal time-mark period (15 FT8, 7.5 FT4, 120 WSPR-2).</summary>
+    double _slotSeconds = 15;
     bool _wsprDisplay;
 
     WriteableBitmap _bitmap;
@@ -190,10 +190,10 @@ public sealed class WaterfallControl : FrameworkElement
     public double MaxHz { get; set; } = 3000;
     public double SnapHz { get; set; } = 6.25;
 
-    public int SlotSeconds
+    public double SlotSeconds
     {
         get => _slotSeconds;
-        set => _slotSeconds = Math.Max(1, value);
+        set => _slotSeconds = Math.Max(0.5, value);
     }
 
     /// <summary>WSPR-2 display: interpolated narrow band, soft traces, 2-min marks.</summary>
@@ -353,8 +353,11 @@ public sealed class WaterfallControl : FrameworkElement
         InvalidateVisual();
     }
 
+    long SlotTicks =>
+        Math.Max(1, (long)Math.Round(_slotSeconds * TimeSpan.TicksPerSecond));
+
     long SlotIndex(DateTime local) =>
-        local.Ticks / (TimeSpan.TicksPerSecond * (long)_slotSeconds);
+        local.Ticks / SlotTicks;
 
     /// <summary>Record a decoded call at its audio frequency for the slot it was heard in.</summary>
     public void AddCallSign(string call, int hz, DateTime slotUtc, CallSignTone tone)
@@ -384,9 +387,9 @@ public sealed class WaterfallControl : FrameworkElement
 
     DateTime AlignToSlot(DateTime local)
     {
-        long sec = local.Ticks / TimeSpan.TicksPerSecond;
-        long alignedSec = sec - (sec % _slotSeconds);
-        return new DateTime(alignedSec * TimeSpan.TicksPerSecond, local.Kind);
+        long ticks = SlotTicks;
+        long aligned = local.Ticks - (local.Ticks % ticks);
+        return new DateTime(aligned, local.Kind);
     }
 
     static bool IsMinuteBoundary(DateTime slotLocal) => slotLocal.Second == 0;
