@@ -93,11 +93,24 @@
           <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <DockPanel>
-          <StackPanel Margin="0,0,18,0" VerticalAlignment="Center">
-            <TextBlock Text="SIGNAL DX" FontSize="22" FontWeight="Bold"
-                       Foreground="{StaticResource AccentBrush}"/>
-            <TextBlock Text="Digi Decoder" FontSize="12" FontWeight="SemiBold"
-                       Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,-2,0,0"/>
+          <StackPanel Orientation="Horizontal" Margin="0,0,18,0" VerticalAlignment="Center">
+            <Image Source="pack://application:,,,/Assets/SignalDx.png"
+                   Width="40" Height="40"
+                   Margin="0,0,10,0"
+                   VerticalAlignment="Center"
+                   Stretch="Uniform"
+                   RenderOptions.BitmapScalingMode="HighQuality"
+                   ToolTip="Signal DX Digi Decoder">
+              <Image.Clip>
+                <RectangleGeometry Rect="0,0,40,40" RadiusX="9" RadiusY="9"/>
+              </Image.Clip>
+            </Image>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="SIGNAL DX" FontSize="22" FontWeight="Bold"
+                         Foreground="{StaticResource AccentBrush}"/>
+              <TextBlock Text="Digi Decoder" FontSize="12" FontWeight="SemiBold"
+                         Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,-2,0,0"/>
+            </StackPanel>
           </StackPanel>
           <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
             <StackPanel Margin="0,0,18,0" VerticalAlignment="Center">
