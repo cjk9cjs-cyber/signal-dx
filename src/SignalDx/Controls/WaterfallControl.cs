@@ -93,6 +93,10 @@ public sealed class WaterfallControl : FrameworkElement
 
     bool _dragging;
     bool _dragSetsTx;
+    bool _dragMoved;
+    Point _dragStart;
+    /// <summary>Pixels of movement before a press is treated as a slide (no decode snap).</summary>
+    const double DragSnapSlopPx = 4;
     int? _hoverHz;
     int? _previewHz;
 
@@ -138,7 +142,7 @@ public sealed class WaterfallControl : FrameworkElement
         // doesn't stair-step. Empty pixels stay the solid background color.
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
         RenderOptions.SetEdgeMode(this, EdgeMode.Aliased);
-        ToolTip = "Left-click: set Rx (+ Tx if locked)\nRight-click / Shift+click: set Tx only\nDrag to slide the channel";
+        ToolTip = "Left-click: set Rx (+ Tx if locked)\nRight-click / Shift+click: set Tx only\nDrag to slide anywhere (1 Hz)\nClick near a decode to select it";
         SizeChanged += (_, _) => EnsureBitmapMatchesLayout();
         Loaded += (_, _) => EnsureBitmapMatchesLayout();
     }
@@ -188,7 +192,8 @@ public sealed class WaterfallControl : FrameworkElement
     public int FftSize { get; set; } = 4096;
     public double MinHz { get; set; } = 200;
     public double MaxHz { get; set; } = 3000;
-    public double SnapHz { get; set; } = 6.25;
+    /// <summary>Hz grid for pointer picks. 1 = continuous 1 Hz; ≤0 disables grid snap.</summary>
+    public double SnapHz { get; set; } = 1;
 
     public double SlotSeconds
     {
@@ -206,7 +211,7 @@ public sealed class WaterfallControl : FrameworkElement
             _wsprDisplay = value;
             ToolTip = value
                 ? "WSPR-2 passband (1400–1600 Hz)\nLeft-click: set Tx/Rx\nRight-click / Shift: Tx only"
-                : "Left-click: set Rx (+ Tx if locked)\nRight-click / Shift+click: set Tx only\nDrag to slide the channel";
+                : "Left-click: set Rx (+ Tx if locked)\nRight-click / Shift+click: set Tx only\nDrag to slide anywhere (1 Hz)\nClick near a decode to select it";
         }
     }
 
@@ -489,9 +494,8 @@ public sealed class WaterfallControl : FrameworkElement
     {
         Focus();
         CaptureMouse();
-        _dragging = true;
-        _dragSetsTx = (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
-        ApplyPointer(e.GetPosition(this), setRx: !_dragSetsTx, setTx: _dragSetsTx || LockTxToRx, snap: true);
+        BeginDrag(e.GetPosition(this), setsTx: (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift);
+        ApplyPointer(_dragStart, setRx: !_dragSetsTx, setTx: _dragSetsTx || LockTxToRx, snap: false);
         e.Handled = true;
         base.OnMouseLeftButtonDown(e);
     }
@@ -500,9 +504,8 @@ public sealed class WaterfallControl : FrameworkElement
     {
         Focus();
         CaptureMouse();
-        _dragging = true;
-        _dragSetsTx = true;
-        ApplyPointer(e.GetPosition(this), setRx: false, setTx: true, snap: true);
+        BeginDrag(e.GetPosition(this), setsTx: true);
+        ApplyPointer(_dragStart, setRx: false, setTx: true, snap: false);
         e.Handled = true;
         base.OnMouseRightButtonDown(e);
     }
@@ -514,10 +517,12 @@ public sealed class WaterfallControl : FrameworkElement
 
         if (_dragging && e.LeftButton == MouseButtonState.Pressed)
         {
+            NoteDragMove(pos);
             ApplyPointer(pos, setRx: !_dragSetsTx, setTx: _dragSetsTx || LockTxToRx, snap: false);
         }
         else if (_dragging && e.RightButton == MouseButtonState.Pressed)
         {
+            NoteDragMove(pos);
             ApplyPointer(pos, setRx: false, setTx: true, snap: false);
         }
         else
@@ -533,7 +538,8 @@ public sealed class WaterfallControl : FrameworkElement
     {
         if (_dragging)
         {
-            ApplyPointer(e.GetPosition(this), setRx: !_dragSetsTx, setTx: _dragSetsTx || LockTxToRx, snap: true);
+            // Click near a decode can stick to it; a slide keeps the exact Hz under the pointer.
+            ApplyPointer(e.GetPosition(this), setRx: !_dragSetsTx, setTx: _dragSetsTx || LockTxToRx, snap: !_dragMoved);
             EndDrag();
             e.Handled = true;
         }
@@ -544,7 +550,7 @@ public sealed class WaterfallControl : FrameworkElement
     {
         if (_dragging)
         {
-            ApplyPointer(e.GetPosition(this), setRx: false, setTx: true, snap: true);
+            ApplyPointer(e.GetPosition(this), setRx: false, setTx: true, snap: !_dragMoved);
             EndDrag();
             e.Handled = true;
         }
@@ -568,9 +574,27 @@ public sealed class WaterfallControl : FrameworkElement
         base.OnLostMouseCapture(e);
     }
 
+    void BeginDrag(Point start, bool setsTx)
+    {
+        _dragging = true;
+        _dragSetsTx = setsTx;
+        _dragMoved = false;
+        _dragStart = start;
+    }
+
+    void NoteDragMove(Point pos)
+    {
+        if (_dragMoved) return;
+        double dx = pos.X - _dragStart.X;
+        double dy = pos.Y - _dragStart.Y;
+        if ((dx * dx) + (dy * dy) >= DragSnapSlopPx * DragSnapSlopPx)
+            _dragMoved = true;
+    }
+
     void EndDrag()
     {
         _dragging = false;
+        _dragMoved = false;
         if (IsMouseCaptured)
             ReleaseMouseCapture();
     }
