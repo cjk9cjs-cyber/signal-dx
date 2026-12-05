@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:helpers="clr-namespace:SignalDx.Helpers"
         Title="Signal DX Digi Decoder — Settings"
+        Icon="Assets/SignalDx.ico"
         Width="920" Height="640"
         MinWidth="640" MinHeight="420"
         ResizeMode="CanResizeWithGrip"
@@ -653,8 +654,25 @@
           <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
                   BorderThickness="1" Padding="20">
             <StackPanel>
-              <TextBlock Text="{Binding AboutProductName}" FontSize="22" FontWeight="Bold"
-                         Foreground="{StaticResource AccentBrush}" Margin="0,0,0,16"/>
+              <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                <Image Source="pack://application:,,,/Assets/SignalDx.png"
+                       Width="56" Height="56"
+                       Margin="0,0,14,0"
+                       VerticalAlignment="Center"
+                       Stretch="Uniform"
+                       RenderOptions.BitmapScalingMode="HighQuality">
+                  <Image.Clip>
+                    <RectangleGeometry Rect="0,0,56,56" RadiusX="12" RadiusY="12"/>
+                  </Image.Clip>
+                </Image>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Text="{Binding AboutProductName}" FontSize="22" FontWeight="Bold"
+                             Foreground="{StaticResource AccentBrush}"/>
+                  <TextBlock Text="{Binding AboutTagline}" FontSize="12"
+                             Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                             Margin="0,4,0,0" MaxWidth="480"/>
+                </StackPanel>
+              </StackPanel>
 
               <Grid Margin="0,0,0,4">
                 <Grid.ColumnDefinitions>
@@ -700,9 +718,6 @@
                 <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding AboutDateCreated}"
                            FontWeight="SemiBold"/>
               </Grid>
-
-              <TextBlock Margin="0,20,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
-                         Text="{Binding AboutTagline}"/>
 
               <TextBlock Margin="0,18,0,8" FontWeight="SemiBold"
                          Foreground="{StaticResource AccentBrush}"
