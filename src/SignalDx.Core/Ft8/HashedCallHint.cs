@@ -25,7 +25,7 @@ public static class HashedCallHint
             if (Math.Abs(hit.Hz - target.Hz) > HzTolerance) continue;
 
             string? call = Ft8MessageBuilder.Parse(hit.Message).DxCall;
-            if (string.IsNullOrWhiteSpace(call) || call.StartsWith('<')) continue;
+            if (string.IsNullOrWhiteSpace(call) || call.StartsWith('<') || call == "...") continue;
             if (call.Equals(myCall?.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
             if (!seen.Add(call)) continue;
 
@@ -33,5 +33,32 @@ public static class HashedCallHint
             if (result.Count >= max) break;
         }
         return result;
+    }
+
+    /// <summary>
+    /// Resolve an unresolved <c>&lt;...&gt;</c> decode to a callsign suitable for TX.
+    /// Prefers a unique same-Hz suggestion; otherwise accepts a typed DX call when it is
+    /// unambiguous (no competing suggestions, or it matches one of them).
+    /// </summary>
+    public static string? ResolveForTx(
+        DecodeHit hit,
+        IEnumerable<DecodeHit> recent,
+        string myCall,
+        string? typedDxCall)
+    {
+        if (!IsUnresolved(hit)) return null;
+
+        var suggestions = Suggest(hit, recent, myCall);
+        if (suggestions.Count == 1)
+            return suggestions[0];
+
+        string typed = (Ft8MessageBuilder.UnwrapHashed(typedDxCall) ?? "").Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(typed) || typed == "...")
+            return null;
+
+        if (suggestions.Count == 0)
+            return typed;
+
+        return suggestions.FirstOrDefault(s => s.Equals(typed, StringComparison.OrdinalIgnoreCase));
     }
 }

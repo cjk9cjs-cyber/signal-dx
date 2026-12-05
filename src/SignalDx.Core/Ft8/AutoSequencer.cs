@@ -164,9 +164,9 @@ public sealed class AutoSequencer
         if (parts[0].Equals("CQ", StringComparison.OrdinalIgnoreCase))
         {
             string call = parts.Length > 1 ? parts[1] : "";
-            if (parts.Length >= 4 && call is "DX" or "NA" or "EU" or "AS" or "SA" or "OC" or "AF")
+            if (parts.Length >= 4 && call is "DX" or "NA" or "EU" or "AS" or "SA" or "OC" or "AF" or "POTA" or "SOTA")
                 call = parts[2];
-            if (string.IsNullOrWhiteSpace(call) || call.StartsWith('<')) return;
+            if (string.IsNullOrWhiteSpace(call) || call.StartsWith('<') || call == "...") return;
             SetDxCall(call.ToUpperInvariant());
             DxGrid = parts.Length >= 3 && LooksLikeGrid(parts[^1]) ? parts[^1].ToUpperInvariant() : DxGrid;
             Phase = QsoPhase.CallingDx;
