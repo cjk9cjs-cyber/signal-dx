@@ -89,6 +89,28 @@ public class AutoSequencerTests
     }
 
     [Fact]
+    public void ArmFromDecode_HashedCqGoesToTx1()
+    {
+        var station = new StationSettings { MyCall = "K9CJS", MyGrid = "EN52" };
+        var seq = new AutoSequencer();
+        seq.ArmFromDecode("CQ <W1ABC/7> FN42", station, "-10");
+        Assert.Equal("W1ABC/7", seq.DxCall);
+        Assert.Equal("FN42", seq.DxGrid);
+        Assert.Equal(QsoPhase.CallingDx, seq.Phase);
+        Assert.Equal("<W1ABC/7> K9CJS EN52", seq.NextTxMessage(station));
+    }
+
+    [Fact]
+    public void ArmFromDecode_UnresolvedHashDoesNotArm()
+    {
+        var station = new StationSettings { MyCall = "K9CJS", MyGrid = "EN52" };
+        var seq = new AutoSequencer();
+        seq.ArmFromDecode("CQ <...> FN42", station, "-10");
+        Assert.Equal("", seq.DxCall);
+        Assert.Equal(QsoPhase.Idle, seq.Phase);
+    }
+
+    [Fact]
     public void ArmFromDecode_StripsFt4PlusAndTxArrow()
     {
         var station = new StationSettings { MyCall = "K9CJS", MyGrid = "EN52" };
