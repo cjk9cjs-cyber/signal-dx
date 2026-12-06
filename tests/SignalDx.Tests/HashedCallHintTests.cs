@@ -62,4 +62,37 @@ public class HashedCallHintTests
         Assert.True(HashedCallHint.IsUnresolved(Hit(1500, "K9CJS <...> -10")));
         Assert.False(HashedCallHint.IsUnresolved(Hit(1500, "K9CJS <W1ABC/P> -10")));
     }
+
+    [Fact]
+    public void ResolveForTx_UsesUniqueSuggestion()
+    {
+        var target = Hit(1523, "CQ <...> FN42");
+        var recent = new[] { Hit(1523, "CQ W1ABC/P FN42"), Hit(1523, "K9CJS <...> -10") };
+
+        Assert.Equal("W1ABC/P", HashedCallHint.ResolveForTx(target, recent, "K9CJS", typedDxCall: null));
+    }
+
+    [Fact]
+    public void ResolveForTx_AcceptsTypedCallWhenNoSuggestions()
+    {
+        var target = Hit(1523, "CQ <...> FN42");
+
+        Assert.Equal("W1ABC/7", HashedCallHint.ResolveForTx(target, Array.Empty<DecodeHit>(), "K9CJS", "W1ABC/7"));
+        Assert.Equal("W1ABC/7", HashedCallHint.ResolveForTx(target, Array.Empty<DecodeHit>(), "K9CJS", "<W1ABC/7>"));
+    }
+
+    [Fact]
+    public void ResolveForTx_RequiresTypedCallToMatchWhenAmbiguous()
+    {
+        var target = Hit(1523, "CQ <...> FN42");
+        var recent = new[]
+        {
+            Hit(1523, "CQ W1ABC/P FN42"),
+            Hit(1522, "CQ W2XYZ/MM FN31"),
+        };
+
+        Assert.Null(HashedCallHint.ResolveForTx(target, recent, "K9CJS", typedDxCall: null));
+        Assert.Equal("W2XYZ/MM", HashedCallHint.ResolveForTx(target, recent, "K9CJS", "W2XYZ/MM"));
+        Assert.Null(HashedCallHint.ResolveForTx(target, recent, "K9CJS", "K1ABC"));
+    }
 }

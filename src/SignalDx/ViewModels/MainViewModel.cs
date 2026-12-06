@@ -1891,15 +1891,31 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var suggestions = HashedCallHint.Suggest(hit, Activity, MyCall);
         string where = $"Hashed station on {hit.Hz} Hz — full call not decoded yet.";
         return suggestions.Count == 0
-            ? $"{where} Type the callsign into DX Call to TX."
-            : $"{where} Recently heard here: {string.Join(", ", suggestions)}. Type the right one into DX Call to TX.";
+            ? $"{where} Type the callsign into DX Call, then double-click to TX."
+            : $"{where} Recently heard here: {string.Join(", ", suggestions)}. Type / confirm DX Call, then double-click to TX.";
     }
 
     void ApplySelectedDecode(DecodeHit value)
     {
+        RxHz = value.Hz;
+        if (LockTxToRx)
+            TxHz = value.Hz;
+        Report = FormatSnr(value.SnrDb);
+
         if (HashedCallHint.IsUnresolved(value))
         {
-            RxHz = value.Hz;
+            string? resolved = HashedCallHint.ResolveForTx(value, Activity, MyCall, DxCall);
+            if (!string.IsNullOrWhiteSpace(resolved))
+            {
+                DxCall = resolved;
+                _qsoStartUtc = DateTime.UtcNow;
+                _qsoLogPrompted = false;
+                Status = $"Hashed decode → {resolved} @ {value.Hz} Hz";
+                if (QrzLookupOnSelect)
+                    _ = LookupQrzAsync(resolved, openBrowser: false);
+                return;
+            }
+
             Status = HashedCallStatus(value);
             return;
         }
@@ -1915,10 +1931,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (!string.IsNullOrWhiteSpace(grid))
             DxGrid = grid!;
 
-        RxHz = value.Hz;
-        if (LockTxToRx)
-            TxHz = value.Hz;
-        Report = FormatSnr(value.SnrDb);
         _qsoStartUtc = DateTime.UtcNow;
         _qsoLogPrompted = false;
         // Single-click only loads call/Hz/SNR into the UI.
@@ -1966,15 +1978,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public void EnableTxForStation(DecodeHit? hit, bool clearRxPane = true)
     {
         if (hit is null) return;
-        if (HashedCallHint.IsUnresolved(hit))
-        {
-            ShowStatus(HashedCallStatus(hit));
-            return;
-        }
         ApplySelectedDecode(hit);
         if (string.IsNullOrWhiteSpace(DxCall))
         {
-            ShowStatus("No callsign on that decode — TX not armed.");
+            ShowStatus(HashedCallHint.IsUnresolved(hit)
+                ? HashedCallStatus(hit)
+                : "No callsign on that decode — TX not armed.");
             return;
         }
 
@@ -2032,7 +2041,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             else
             {
                 _seq.ArmFromDecode(hit.Message, _settings, Report);
-                if (string.IsNullOrWhiteSpace(_seq.DxCall))
+                // <...> and some directed-CQ forms leave the sequencer on a stale/empty call —
+                // force the UI DxCall (resolved hash or typed) so double-click can still arm.
+                if (!string.Equals(_seq.DxCall, DxCall, StringComparison.OrdinalIgnoreCase))
                     _seq.StartWorking(DxCall, DxGrid, Report);
             }
 
