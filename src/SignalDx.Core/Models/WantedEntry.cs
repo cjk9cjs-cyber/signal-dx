@@ -49,7 +49,8 @@ public sealed class WantedEntry
             WantedKind.Country => new WantedEntry
             {
                 Kind = WantedKind.Country,
-                Value = v
+                // Keep ISO-2 uppercase (AU); leave longer labels as typed/title-friendly trim.
+                Value = v.Length <= 3 ? v.ToUpperInvariant() : v
             },
             _ => null
         };

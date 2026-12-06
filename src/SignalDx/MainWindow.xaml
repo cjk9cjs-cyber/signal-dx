@@ -8,7 +8,8 @@
         Width="1440" Height="920"
         MinWidth="900" MinHeight="560"
         ResizeMode="CanResizeWithGrip"
-        WindowStartupLocation="Manual">
+        WindowStartupLocation="Manual"
+        Background="#0B1220">
   <Window.Resources>
     <BooleanToVisibilityConverter x:Key="BoolToVis"/>
     <conv:InverseBoolToVisibilityConverter x:Key="InvBoolToVis"/>
@@ -63,12 +64,27 @@
       </Style.Triggers>
     </Style>
     <Style x:Key="ActivityCellStyle" TargetType="DataGridCell">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Padding" Value="4,0"/>
       <Setter Property="Foreground"
               Value="{Binding RelativeSource={RelativeSource AncestorType=DataGridRow}, Path=Foreground}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="DataGridCell">
+            <Border Background="{TemplateBinding Background}"
+                    Padding="{TemplateBinding Padding}"
+                    SnapsToDevicePixels="True">
+              <ContentPresenter VerticalAlignment="Center"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
       <Style.Triggers>
         <Trigger Property="IsSelected" Value="True">
-          <Setter Property="Background" Value="#1C3A55"/>
+          <Setter Property="Background" Value="#1A5270"/>
         </Trigger>
       </Style.Triggers>
     </Style>
@@ -83,10 +99,10 @@
     </Style>
   </Window.Resources>
 
-  <DockPanel Margin="10">
+  <DockPanel>
     <!-- Brand / station -->
     <Border DockPanel.Dock="Top" Background="{StaticResource PanelBrush}"
-            BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="10,8" Margin="0,0,0,8">
+            BorderBrush="#1E2C44" BorderThickness="0,0,0,1" Padding="10,8">
       <Grid>
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto"/>
@@ -201,7 +217,7 @@
 
     <!-- Status -->
     <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}"
-            BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="10,6" Margin="0,8,0,0">
+            BorderBrush="#1E2C44" BorderThickness="0,1,0,0" Padding="10,6">
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="2*"/>
@@ -243,13 +259,13 @@
         <RowDefinition x:Name="MainRowOps" Height="Auto"/>
         <RowDefinition x:Name="MainRowWspr" Height="Auto"/>
         <RowDefinition x:Name="MainRowWaterfall" Height="2.2*" MinHeight="120"/>
-        <RowDefinition Height="6"/>
+        <RowDefinition Height="4"/>
         <RowDefinition x:Name="MainRowActivity" Height="3.5*" MinHeight="160"/>
       </Grid.RowDefinitions>
 
       <!-- Ops row (second toolbar) -->
       <Border Grid.Row="0" Background="{StaticResource PanelBrush}"
-              BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="8" Margin="0,0,0,8">
+              BorderBrush="#1E2C44" BorderThickness="0,0,0,1" Padding="8">
         <DockPanel>
           <StackPanel Orientation="Horizontal">
             <Button Content="Monitor" Command="{Binding StartMonitorCommand}" Style="{StaticResource AccentButton}"/>
@@ -293,8 +309,7 @@
 
       <!-- WSPR-2 toolbar (below ops; shown only in WSPR2 mode) -->
       <Border Grid.Row="1" Background="{StaticResource PanelBrush}"
-              BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="8,6"
-              Margin="0,0,0,8"
+              BorderBrush="#1E2C44" BorderThickness="0,0,0,1" Padding="8,6"
               Visibility="{Binding IsWsprMode, Converter={StaticResource BoolToVis}}">
         <WrapPanel VerticalAlignment="Center">
           <TextBlock Text="WSPR-2" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"
@@ -324,11 +339,10 @@
       </Border>
 
       <!-- Waterfall -->
-      <Border Grid.Row="2" Background="#05080F" BorderBrush="{StaticResource BorderBrush}"
-              BorderThickness="1" ClipToBounds="True">
+      <Border Grid.Row="2" Background="#05080F" BorderThickness="0" ClipToBounds="True">
         <DockPanel Background="#05080F">
           <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}"
-                  BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="8,4">
+                  BorderBrush="#1E2C44" BorderThickness="0,1,0,0" Padding="8,4">
             <WrapPanel VerticalAlignment="Center">
               <TextBlock Text="Start" Foreground="{StaticResource MutedBrush}" FontSize="11"
                          VerticalAlignment="Center" Margin="0,0,4,0"/>
@@ -434,23 +448,22 @@
         </DockPanel>
       </Border>
 
-      <GridSplitter Grid.Row="3" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+      <GridSplitter Grid.Row="3" Height="4" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                     ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
-                    Background="{StaticResource BorderBrush}" ShowsPreview="True"
+                    Background="#1E2C44" ShowsPreview="True"
                     ToolTip="Drag to resize waterfall / activity"/>
 
       <!-- Activity panes + macros -->
       <Grid x:Name="ActivityLayoutGrid" Grid.Row="4">
         <Grid.ColumnDefinitions>
           <ColumnDefinition x:Name="ColBand" Width="1.4*" MinWidth="160"/>
-          <ColumnDefinition Width="6"/>
+          <ColumnDefinition Width="1"/>
           <ColumnDefinition x:Name="ColRx" Width="*" MinWidth="140"/>
-          <ColumnDefinition Width="6"/>
+          <ColumnDefinition Width="1"/>
           <ColumnDefinition x:Name="ColMacros" Width="0.85*" MinWidth="120"/>
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" Background="{StaticResource PanelBrush}"
-                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+        <Border Grid.Column="0" Background="{StaticResource PanelBrush}" BorderThickness="0">
           <DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="8,6">
               <TextBlock Text="BAND ACTIVITY" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}"/>
@@ -513,17 +526,19 @@
           </DockPanel>
         </Border>
 
-        <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+        <GridSplitter Grid.Column="1" Width="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                       ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
-                      Background="{StaticResource BorderBrush}" ShowsPreview="True"
+                      Background="#1E2C44" ShowsPreview="True"
                       ToolTip="Drag to resize Band Activity / RX"/>
 
-        <Border Grid.Column="2" Background="{StaticResource PanelBrush}"
-                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+        <Border Grid.Column="2" Background="{StaticResource PanelBrush}" BorderThickness="0">
           <DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="8,6">
               <TextBlock Text="RX FREQUENCY" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}"/>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Add QSO" Command="{Binding LogQsoCommand}" Padding="8,2" Margin="0,0,6,0"
+                        Style="{StaticResource AccentButton}"
+                        ToolTip="Manually log a QSO from the current DX / selected RX decode when auto-log missed it"/>
                 <Button Content="QRZ" Command="{Binding LookupQrzCommand}" Padding="8,2" Margin="0,0,6,0"
                         ToolTip="Open selected / DX call on qrz.com in your browser"/>
                 <Button Content="Reset seq" Command="{Binding ResetSeqCommand}" Padding="8,2" Margin="0,0,6,0"
@@ -578,13 +593,13 @@
           </DockPanel>
         </Border>
 
-        <GridSplitter Grid.Column="3" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+        <GridSplitter Grid.Column="3" Width="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                       ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
-                      Background="{StaticResource BorderBrush}" ShowsPreview="True"
+                      Background="#1E2C44" ShowsPreview="True"
                       ToolTip="Drag to resize RX / macros"/>
 
         <Border Grid.Column="4" Background="{StaticResource PanelBrush}"
-                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="8">
+                BorderBrush="#1E2C44" BorderThickness="1,0,0,0" Padding="8">
           <DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
               <TextBlock Text="TX MACROS" FontWeight="SemiBold"

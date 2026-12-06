@@ -32,9 +32,13 @@ public static class Ft8MessageBuilder
 
     public static string Build(string template, StationSettings station, string dxCall, string snr)
     {
+        // FT8/FT4 Type 1 packs only a 4-character Maidenhead; 6-char grids must be truncated.
+        string grid = station.MyGrid.Trim().ToUpperInvariant();
+        if (grid.Length > 4) grid = grid[..4];
+
         return template
             .Replace("{mycall}", station.MyCall.Trim().ToUpperInvariant(), StringComparison.OrdinalIgnoreCase)
-            .Replace("{mygrid}", station.MyGrid.Trim().ToUpperInvariant(), StringComparison.OrdinalIgnoreCase)
+            .Replace("{mygrid}", grid, StringComparison.OrdinalIgnoreCase)
             .Replace("{dxcall}", FormatTxDxCall(dxCall), StringComparison.OrdinalIgnoreCase)
             .Replace("{snr}", string.IsNullOrWhiteSpace(snr) ? "+00" : snr.Trim(), StringComparison.OrdinalIgnoreCase)
             .Trim();

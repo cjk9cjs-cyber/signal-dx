@@ -37,8 +37,8 @@ public static class HashedCallHint
 
     /// <summary>
     /// Resolve an unresolved <c>&lt;...&gt;</c> decode to a callsign suitable for TX.
-    /// Prefers a unique same-Hz suggestion; otherwise accepts a typed DX call when it is
-    /// unambiguous (no competing suggestions, or it matches one of them).
+    /// Prefers a unique same-Hz suggestion; otherwise a clear transmitter on the same
+    /// line (e.g. <c>&lt;...&gt; EA5IXU -24</c>); otherwise a typed DX call when unambiguous.
     /// </summary>
     public static string? ResolveForTx(
         DecodeHit hit,
@@ -52,6 +52,11 @@ public static class HashedCallHint
         if (suggestions.Count == 1)
             return suggestions[0];
 
+        // "<...> CLEARCALL …" — hash is the addressee; the transmitter is already plain text.
+        string? clearTx = ClearTransmitterCall(hit);
+        if (!string.IsNullOrWhiteSpace(clearTx))
+            return clearTx;
+
         string typed = (Ft8MessageBuilder.UnwrapHashed(typedDxCall) ?? "").Trim().ToUpperInvariant();
         if (string.IsNullOrWhiteSpace(typed) || typed == "...")
             return null;
@@ -60,5 +65,18 @@ public static class HashedCallHint
             return typed;
 
         return suggestions.FirstOrDefault(s => s.Equals(typed, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// When the unresolved hash is the called party, return the clear transmitter
+    /// (second call / CQ call). Null when the transmitter itself is <c>&lt;...&gt;</c>.
+    /// </summary>
+    public static string? ClearTransmitterCall(DecodeHit hit)
+    {
+        if (hit.Message is null) return null;
+        var (dxCall, _, _) = Ft8MessageBuilder.Parse(hit.Message);
+        if (string.IsNullOrWhiteSpace(dxCall) || dxCall == "...")
+            return null;
+        return dxCall.Trim().ToUpperInvariant();
     }
 }

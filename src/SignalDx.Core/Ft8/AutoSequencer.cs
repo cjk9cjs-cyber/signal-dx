@@ -248,17 +248,24 @@ public sealed class AutoSequencer
         if (parts.Length < 2) return false;
 
         string my = station.MyCall.Trim().ToUpperInvariant();
-        bool toMe = parts[0].Equals(my, StringComparison.OrdinalIgnoreCase);
+        string theirRaw = parts[1];
+        string theirCall = (Ft8MessageBuilder.UnwrapHashed(theirRaw) ?? theirRaw).Trim().ToUpperInvariant();
+        // "<...> DXCALL …" — decoder did not resolve our hashed call; treat as to-us only when
+        // we are already working that transmitter (avoids stealing random hashed traffic while CQ).
+        bool unresolvedToMe =
+            IsUnresolvedHashToken(parts[0]) &&
+            !string.IsNullOrWhiteSpace(DxCall) &&
+            theirCall.Equals(DxCall, StringComparison.OrdinalIgnoreCase);
+        bool toMe = parts[0].Equals(my, StringComparison.OrdinalIgnoreCase) || unresolvedToMe;
 
         var token = ExtractQsoToken(message);
         string last = parts[^1];
 
         if (Phase == QsoPhase.CallingCq && toMe)
         {
-            string theirCall = parts[1].ToUpperInvariant();
             if (theirCall.Equals(my, StringComparison.OrdinalIgnoreCase))
                 return false;
-            if (theirCall.StartsWith('<') || !Ft8MessageBuilder.LooksLikeCall(theirCall))
+            if (theirCall.StartsWith('<') || theirCall == "..." || !Ft8MessageBuilder.LooksLikeCall(theirCall))
                 return false;
 
             // Classic reply to CQ: MYCALL THEIRCALL GRID → Tx2 report.
@@ -291,7 +298,7 @@ public sealed class AutoSequencer
         }
 
         if (!toMe || string.IsNullOrWhiteSpace(DxCall)) return false;
-        if (!parts[1].Equals(DxCall, StringComparison.OrdinalIgnoreCase))
+        if (!theirCall.Equals(DxCall, StringComparison.OrdinalIgnoreCase))
             return false;
 
         if (token is Ft8QsoToken.Report)
@@ -447,6 +454,9 @@ public sealed class AutoSequencer
 
         return Ft8QsoToken.Other;
     }
+
+    static bool IsUnresolvedHashToken(string? token) =>
+        token is "<...>" or "...";
 
     static bool IsDecodeJunk(string s) =>
         s.Equals("a1", StringComparison.OrdinalIgnoreCase) ||

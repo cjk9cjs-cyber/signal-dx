@@ -98,6 +98,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     DecodeHit? _selectedActivityDecode;
     DecodeHit? _selectedRxDecode;
     WaterfallControl? _waterfall;
+    /// <summary>While a waterfall bar is sliding, skip the receive-list rebuild so the marker can track the pointer.</summary>
+    bool _deferHzSideEffects;
     DateTime? _qsoStartUtc;
     /// <summary>True after the log dialog was offered for the current QSO (either side's first 73).</summary>
     bool _qsoLogPrompted;
@@ -182,7 +184,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         StartMonitorCommand = new RelayCommand(StartMonitor);
         StopMonitorCommand = new RelayCommand(StopMonitor);
         EnableTxCommand = new RelayCommand(() => EnableTx = !EnableTx);
-        LogQsoCommand = new RelayCommand(() => _ = LogSelectedQsoAsync(), () => !string.IsNullOrWhiteSpace(DxCall));
+        LogQsoCommand = new RelayCommand(() => _ = LogSelectedQsoAsync(), CanLogManualQso);
         ClearActivityCommand = new RelayCommand(() =>
         {
             SelectedActivityDecode = null;
@@ -1049,7 +1051,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             Raise();
             if (_waterfall is not null) _waterfall.TxHz = value;
             InvalidateTxAudioCache();
-            RebuildRxFilter();
+            if (!_deferHzSideEffects)
+                RebuildRxFilter();
             RefreshCurrentFreqText();
             ScheduleSettingsPersist();
         }
@@ -1069,7 +1072,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _settings.AudioHzMemoryInitialized = true;
             Raise();
             if (_waterfall is not null) _waterfall.RxHz = value;
-            RebuildRxFilter();
+            if (!_deferHzSideEffects)
+                RebuildRxFilter();
             RefreshCurrentFreqText();
             ScheduleSettingsPersist();
         }
@@ -1691,6 +1695,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (!SetField(ref _dxCall, normalized)) return;
             Raise(nameof(ActiveQsoCall));
             RefreshMacroPreviews();
+            CommandManager.InvalidateRequerySuggested();
         }
     }
 
@@ -1765,7 +1770,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _statusHoldTimer.Stop();
         _pendingStatus = null;
         _statusShownUtc = DateTime.UtcNow;
-        SetField(ref _status, value);
+        // CallerMemberName here is ShowStatus, which the status-bar binding does not listen for.
+        SetField(ref _status, value, nameof(Status));
     }
 
     public string CatStatus
@@ -1874,6 +1880,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set
         {
             if (!SetField(ref _selectedRxDecode, value)) return;
+            CommandManager.InvalidateRequerySuggested();
             if (value is not null)
                 ApplySelectedDecode(value);
         }
@@ -1911,6 +1918,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (!string.IsNullOrWhiteSpace(resolved))
             {
                 DxCall = resolved;
+                var (_, hashedGrid, _) = Ft8MessageBuilder.Parse(value.Message);
+                if (!string.IsNullOrWhiteSpace(hashedGrid))
+                    DxGrid = hashedGrid!;
+                else if (!string.IsNullOrWhiteSpace(value.DxGrid))
+                    DxGrid = value.DxGrid!;
                 _qsoStartUtc = DateTime.UtcNow;
                 _qsoLogPrompted = false;
                 Status = $"Hashed decode → {resolved} @ {value.Hz} Hz";
@@ -2817,10 +2829,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             }
         }
 
-        if (e.SetRx)
-            RxHz = hz;
-        if (e.SetTx || LockTxToRx)
-            TxHz = hz;
+        // Rebuild the receive list once on release. Doing it on every pointer sample makes the bars jump.
+        _deferHzSideEffects = true;
+        try
+        {
+            if (e.SetRx)
+                RxHz = hz;
+            if (e.SetTx || LockTxToRx)
+                TxHz = hz;
+        }
+        finally
+        {
+            _deferHzSideEffects = false;
+        }
 
         if (_waterfall is not null)
         {
@@ -2828,6 +2849,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _waterfall.TxHz = TxHz;
         }
 
+        if (e.Dragging)
+            return;
+
+        RebuildRxFilter();
         Status = LockTxToRx || (e.SetRx && e.SetTx)
             ? $"Waterfall select {hz} Hz (Rx+Tx)"
             : e.SetTx
@@ -3841,7 +3866,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     bool TryAutoReplyToDecode(DecodeHit hit)
     {
-        if (!hit.IsToMe) return false;
+        // "<...> DXCALL …" replies keep IsToMe=false when our hash did not resolve — still advance
+        // when that DXCALL is the station we are working.
+        if (!hit.IsToMe && !IsDecodeFromWorkingStation(hit))
+            return false;
 
         bool midQso = _seq.Phase is QsoPhase.CallingDx or QsoPhase.SentReport
             or QsoPhase.SentRogerReport or QsoPhase.Sent73
@@ -4033,27 +4061,32 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     bool IsDecodeFromWorkingStation(DecodeHit hit)
     {
         string work = !string.IsNullOrWhiteSpace(_seq.DxCall) ? _seq.DxCall : DxCall;
-        string clean = Ft8MessageBuilder.UnwrapHashedTokens(hit.Message);
+        if (string.IsNullOrWhiteSpace(work)) return false;
+
+        string clean = Ft8MessageBuilder.UnwrapHashedTokens(
+            Ft8MessageBuilder.StripDecodeDecorations(hit.Message));
         var parts = clean.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length < 2) return false;
 
         string my = MyCall.Trim();
-        if (!parts[0].Equals(my, StringComparison.OrdinalIgnoreCase))
+        string their = (Ft8MessageBuilder.UnwrapHashed(parts[1]) ?? parts[1]).Trim();
+        if (string.IsNullOrWhiteSpace(their) || their is "<...>" or "..." || their.StartsWith('<'))
             return false;
 
-        string their = parts[1];
-        if (!string.IsNullOrWhiteSpace(work) &&
-            their.Equals(work, StringComparison.OrdinalIgnoreCase))
+        // Plain "MYCALL DX …" or unresolved "<...> DX …" (our call hash not in decoder table).
+        bool addressedToMe =
+            parts[0].Equals(my, StringComparison.OrdinalIgnoreCase) ||
+            parts[0] is "<...>" or "...";
+        if (!addressedToMe)
+            return false;
+
+        if (their.Equals(work, StringComparison.OrdinalIgnoreCase))
             return true;
 
         // Also match decode's transmitter call if UI DX matches.
-        if (!string.IsNullOrWhiteSpace(hit.DxCall) &&
-            !string.IsNullOrWhiteSpace(DxCall) &&
-            hit.DxCall.Equals(DxCall, StringComparison.OrdinalIgnoreCase) &&
-            their.Equals(DxCall, StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        return false;
+        return !string.IsNullOrWhiteSpace(hit.DxCall) &&
+               hit.DxCall.Equals(work, StringComparison.OrdinalIgnoreCase) &&
+               their.Equals(hit.DxCall, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>True when decode is a valid first reply to our CQ (grid, Type 4 compound call, or direct report).</summary>
@@ -5218,11 +5251,80 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         };
     }
 
+    bool CanLogManualQso() => !string.IsNullOrWhiteSpace(ResolveManualLogCall());
+
+    /// <summary>
+    /// Callsign for RX Frequency → Add QSO: prefer DX Call, then sequencer, then selected /
+    /// recent ToMe decode in the RX pane (covers auto-log miss after a completed call).
+    /// </summary>
+    string? ResolveManualLogCall()
+    {
+        if (!string.IsNullOrWhiteSpace(DxCall))
+            return DxCall.Trim();
+        if (!string.IsNullOrWhiteSpace(_seq.DxCall))
+            return _seq.DxCall.Trim();
+
+        if (SelectedRxDecode is not null)
+        {
+            var (call, _, _) = Ft8MessageBuilder.Parse(SelectedRxDecode.Message);
+            if (!string.IsNullOrWhiteSpace(call)) return call;
+            if (!string.IsNullOrWhiteSpace(SelectedRxDecode.DxCall))
+                return SelectedRxDecode.DxCall.Trim();
+        }
+
+        foreach (var hit in RxActivity)
+        {
+            if (!hit.IsToMe) continue;
+            var (call, _, _) = Ft8MessageBuilder.Parse(hit.Message);
+            if (!string.IsNullOrWhiteSpace(call) &&
+                !call.Equals(MyCall, StringComparison.OrdinalIgnoreCase))
+                return call;
+            if (!string.IsNullOrWhiteSpace(hit.DxCall) &&
+                !hit.DxCall.Equals(MyCall, StringComparison.OrdinalIgnoreCase))
+                return hit.DxCall.Trim();
+        }
+
+        return null;
+    }
+
+    void EnsureManualLogFields()
+    {
+        string? call = ResolveManualLogCall();
+        if (string.IsNullOrWhiteSpace(call)) return;
+        if (string.IsNullOrWhiteSpace(DxCall))
+            DxCall = call;
+
+        if (string.IsNullOrWhiteSpace(DxGrid))
+        {
+            if (SelectedRxDecode is not null)
+            {
+                var (_, grid, _) = Ft8MessageBuilder.Parse(SelectedRxDecode.Message);
+                if (!string.IsNullOrWhiteSpace(grid))
+                    DxGrid = grid!;
+                else if (!string.IsNullOrWhiteSpace(SelectedRxDecode.DxGrid))
+                    DxGrid = SelectedRxDecode.DxGrid!;
+            }
+
+            if (string.IsNullOrWhiteSpace(DxGrid) &&
+                !string.IsNullOrWhiteSpace(_seq.DxGrid))
+                DxGrid = _seq.DxGrid;
+        }
+
+        if (_qsoStartUtc is null)
+            _qsoStartUtc = DateTime.UtcNow.AddMinutes(-2);
+    }
+
     async Task LogSelectedQsoAsync()
     {
-        if (string.IsNullOrWhiteSpace(DxCall)) return;
-        // Manual Log QSO button — always show the review dialog.
-        PromptLogQso("Log QSO", force: true);
+        EnsureManualLogFields();
+        if (string.IsNullOrWhiteSpace(DxCall))
+        {
+            Status = "Add QSO needs a DX call — select an RX decode or type DX Call first.";
+            return;
+        }
+
+        // Manual Add QSO — always show the review dialog even if auto-log already ran/skipped.
+        PromptLogQso("Add QSO (manual)", force: true);
         await Task.CompletedTask;
     }
 

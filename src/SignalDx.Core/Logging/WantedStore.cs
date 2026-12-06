@@ -123,14 +123,15 @@ public sealed class WantedStore
                             return $"state {v}";
                         break;
                     case WantedKind.Country:
+                        // Exact country-name match only — never substring
+                        // ("AU" must not match "Austria").
                         if (country.Length > 0 &&
-                            (country.Equals(v, StringComparison.OrdinalIgnoreCase) ||
-                             country.Contains(v, StringComparison.OrdinalIgnoreCase) ||
-                             v.Contains(country, StringComparison.OrdinalIgnoreCase)))
+                            country.Equals(v, StringComparison.OrdinalIgnoreCase))
                             return $"country {v}";
-                        if (iso is not null &&
-                            (iso.Equals(v, StringComparison.OrdinalIgnoreCase) ||
-                             v.Equals(iso, StringComparison.OrdinalIgnoreCase)))
+
+                        string? wantedIso = Geo.CountryFlag.ResolveIso(v);
+                        if (wantedIso is not null && iso is not null &&
+                            wantedIso.Equals(iso, StringComparison.OrdinalIgnoreCase))
                             return $"country {v}";
                         break;
                 }

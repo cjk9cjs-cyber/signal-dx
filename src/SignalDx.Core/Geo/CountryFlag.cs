@@ -54,6 +54,27 @@ public static class CountryFlag
     }
 
     /// <summary>
+    /// Resolve a Wanted country value (ISO-2 like <c>AU</c>, or a country label like
+    /// <c>Australia</c>) to ISO 3166-1 alpha-2. Two-letter codes are treated as ISO,
+    /// never as a substring of a country name (so <c>AU</c> is Australia, not Austria).
+    /// </summary>
+    public static string? ResolveIso(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        string t = value.Trim();
+
+        if (Aliases.TryGetValue(t, out string? fromName))
+            return fromName;
+
+        if (t.Length == 2 &&
+            char.IsAsciiLetter(t[0]) &&
+            char.IsAsciiLetter(t[1]))
+            return t.ToUpperInvariant();
+
+        return null;
+    }
+
+    /// <summary>
     /// Image key under Assets/Flags. Same as <see cref="ToIso"/> except Scotland, which has its own flag
     /// (ISO stays GB so Wanted country matching is unchanged).
     /// </summary>
