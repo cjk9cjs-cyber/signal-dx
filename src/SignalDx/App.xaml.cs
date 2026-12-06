@@ -9,6 +9,11 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        EventManager.RegisterClassHandler(
+            typeof(Window),
+            FrameworkElement.LoadedEvent,
+            new RoutedEventHandler(OnWindowLoaded));
+
         SettingsBackupService.ApplyPendingRestore();
         base.OnStartup(e);
 
@@ -25,5 +30,11 @@ public partial class App : Application
             main.Activate();
         };
         main.Show();
+    }
+
+    static void OnWindowLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!ReferenceEquals(e.OriginalSource, sender) || sender is not Window window) return;
+        DarkWindowFrame.Attach(window);
     }
 }
