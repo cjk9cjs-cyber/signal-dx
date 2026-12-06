@@ -1913,6 +1913,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (!string.IsNullOrWhiteSpace(resolved))
             {
                 DxCall = resolved;
+                var (_, txGrid, _) = Ft8MessageBuilder.Parse(value.Message);
+                if (!string.IsNullOrWhiteSpace(txGrid))
+                    DxGrid = txGrid!;
+                else if (!string.IsNullOrWhiteSpace(value.DxGrid))
+                    DxGrid = value.DxGrid!;
                 _qsoStartUtc = DateTime.UtcNow;
                 _qsoLogPrompted = false;
                 Status = $"Hashed decode → {resolved} @ {value.Hz} Hz";
@@ -3843,7 +3848,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     bool TryAutoReplyToDecode(DecodeHit hit)
     {
-        if (!hit.IsToMe) return false;
+        // "<...> DXCALL …" replies keep IsToMe=false when our hash did not resolve — still advance
+        // when that DXCALL is the station we are working.
+        if (!hit.IsToMe && !IsDecodeFromWorkingStation(hit))
+            return false;
 
         bool midQso = _seq.Phase is QsoPhase.CallingDx or QsoPhase.SentReport
             or QsoPhase.SentRogerReport or QsoPhase.Sent73
@@ -4035,27 +4043,32 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     bool IsDecodeFromWorkingStation(DecodeHit hit)
     {
         string work = !string.IsNullOrWhiteSpace(_seq.DxCall) ? _seq.DxCall : DxCall;
-        string clean = Ft8MessageBuilder.UnwrapHashedTokens(hit.Message);
+        if (string.IsNullOrWhiteSpace(work)) return false;
+
+        string clean = Ft8MessageBuilder.UnwrapHashedTokens(
+            Ft8MessageBuilder.StripDecodeDecorations(hit.Message));
         var parts = clean.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length < 2) return false;
 
         string my = MyCall.Trim();
-        if (!parts[0].Equals(my, StringComparison.OrdinalIgnoreCase))
+        string their = (Ft8MessageBuilder.UnwrapHashed(parts[1]) ?? parts[1]).Trim();
+        if (string.IsNullOrWhiteSpace(their) || their is "<...>" or "..." || their.StartsWith('<'))
             return false;
 
-        string their = parts[1];
-        if (!string.IsNullOrWhiteSpace(work) &&
-            their.Equals(work, StringComparison.OrdinalIgnoreCase))
+        // Plain "MYCALL DX …" or unresolved "<...> DX …" (our call hash not in decoder table).
+        bool addressedToMe =
+            parts[0].Equals(my, StringComparison.OrdinalIgnoreCase) ||
+            parts[0] is "<...>" or "...";
+        if (!addressedToMe)
+            return false;
+
+        if (their.Equals(work, StringComparison.OrdinalIgnoreCase))
             return true;
 
         // Also match decode's transmitter call if UI DX matches.
-        if (!string.IsNullOrWhiteSpace(hit.DxCall) &&
-            !string.IsNullOrWhiteSpace(DxCall) &&
-            hit.DxCall.Equals(DxCall, StringComparison.OrdinalIgnoreCase) &&
-            their.Equals(DxCall, StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        return false;
+        return !string.IsNullOrWhiteSpace(hit.DxCall) &&
+               hit.DxCall.Equals(work, StringComparison.OrdinalIgnoreCase) &&
+               their.Equals(hit.DxCall, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>True when decode is a valid first reply to our CQ (grid, Type 4 compound call, or direct report).</summary>

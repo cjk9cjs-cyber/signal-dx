@@ -95,4 +95,26 @@ public class HashedCallHintTests
         Assert.Equal("W2XYZ/MM", HashedCallHint.ResolveForTx(target, recent, "K9CJS", "W2XYZ/MM"));
         Assert.Null(HashedCallHint.ResolveForTx(target, recent, "K9CJS", "K1ABC"));
     }
+
+    [Fact]
+    public void ResolveForTx_UsesClearTransmitterWhenHashIsAddressee()
+    {
+        // Band Activity: station answering someone — "<...> EA5IXU -24" must arm EA5IXU.
+        var target = Hit(1393, "<...> EA5IXU -24");
+        Assert.Equal("EA5IXU", HashedCallHint.ResolveForTx(target, Array.Empty<DecodeHit>(), "K9CJS", null));
+        Assert.Equal("EA5IXU", HashedCallHint.ClearTransmitterCall(target));
+
+        Assert.Equal("IZ2BKU", HashedCallHint.ResolveForTx(Hit(1159, "<...> IZ2BKU R-25"), Array.Empty<DecodeHit>(), "K9CJS", null));
+        Assert.Equal("IK0NGL", HashedCallHint.ResolveForTx(Hit(1856, "<...> IK0NGL JN62"), Array.Empty<DecodeHit>(), "K9CJS", null));
+    }
+
+    [Fact]
+    public void ResolveForTx_DoesNotInventCallWhenTransmitterIsUnresolved()
+    {
+        // "WB0KWJ <...> -11" — transmitter hash unknown; need suggestion or typed call.
+        var target = Hit(870, "WB0KWJ <...> -11");
+        Assert.Null(HashedCallHint.ClearTransmitterCall(target));
+        Assert.Null(HashedCallHint.ResolveForTx(target, Array.Empty<DecodeHit>(), "K9CJS", null));
+        Assert.Equal("W1ABC/7", HashedCallHint.ResolveForTx(target, Array.Empty<DecodeHit>(), "K9CJS", "W1ABC/7"));
+    }
 }

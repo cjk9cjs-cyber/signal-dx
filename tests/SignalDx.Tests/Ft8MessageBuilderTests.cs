@@ -111,4 +111,12 @@ public class Ft8MessageBuilderTests
         Assert.Equal("<EA8/W1ABC> K9CJS EN52", Ft8MessageBuilder.Build("{dxcall} {mycall} {mygrid}", station, "EA8/W1ABC", "-10"));
         Assert.Equal("W1ABC/P K9CJS -10", Ft8MessageBuilder.Build("{dxcall} {mycall} {snr}", station, "W1ABC/P", "-10"));
     }
+
+    [Fact]
+    public void Build_TruncatesSixCharacterGridToFour()
+    {
+        var station = new StationSettings { MyCall = "K9CJS", MyGrid = "EN52XW" };
+        Assert.Equal("CQ K9CJS EN52", Ft8MessageBuilder.Build("CQ {mycall} {mygrid}", station, "", "-10"));
+        Assert.Equal("<W1AW/1> K9CJS EN52", Ft8MessageBuilder.Build("{dxcall} {mycall} {mygrid}", station, "W1AW/1", "-10"));
+    }
 }
