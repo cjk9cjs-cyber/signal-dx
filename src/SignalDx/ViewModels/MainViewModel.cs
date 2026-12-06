@@ -182,7 +182,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         StartMonitorCommand = new RelayCommand(StartMonitor);
         StopMonitorCommand = new RelayCommand(StopMonitor);
         EnableTxCommand = new RelayCommand(() => EnableTx = !EnableTx);
-        LogQsoCommand = new RelayCommand(() => _ = LogSelectedQsoAsync(), () => !string.IsNullOrWhiteSpace(DxCall));
+        LogQsoCommand = new RelayCommand(() => _ = LogSelectedQsoAsync(), CanLogManualQso);
         ClearActivityCommand = new RelayCommand(() =>
         {
             SelectedActivityDecode = null;
@@ -1691,6 +1691,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (!SetField(ref _dxCall, normalized)) return;
             Raise(nameof(ActiveQsoCall));
             RefreshMacroPreviews();
+            CommandManager.InvalidateRequerySuggested();
         }
     }
 
@@ -1874,6 +1875,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set
         {
             if (!SetField(ref _selectedRxDecode, value)) return;
+            CommandManager.InvalidateRequerySuggested();
             if (value is not null)
                 ApplySelectedDecode(value);
         }
@@ -5218,11 +5220,80 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         };
     }
 
+    bool CanLogManualQso() => !string.IsNullOrWhiteSpace(ResolveManualLogCall());
+
+    /// <summary>
+    /// Callsign for RX Frequency → Add QSO: prefer DX Call, then sequencer, then selected /
+    /// recent ToMe decode in the RX pane (covers auto-log miss after a completed call).
+    /// </summary>
+    string? ResolveManualLogCall()
+    {
+        if (!string.IsNullOrWhiteSpace(DxCall))
+            return DxCall.Trim();
+        if (!string.IsNullOrWhiteSpace(_seq.DxCall))
+            return _seq.DxCall.Trim();
+
+        if (SelectedRxDecode is not null)
+        {
+            var (call, _, _) = Ft8MessageBuilder.Parse(SelectedRxDecode.Message);
+            if (!string.IsNullOrWhiteSpace(call)) return call;
+            if (!string.IsNullOrWhiteSpace(SelectedRxDecode.DxCall))
+                return SelectedRxDecode.DxCall.Trim();
+        }
+
+        foreach (var hit in RxActivity)
+        {
+            if (!hit.IsToMe) continue;
+            var (call, _, _) = Ft8MessageBuilder.Parse(hit.Message);
+            if (!string.IsNullOrWhiteSpace(call) &&
+                !call.Equals(MyCall, StringComparison.OrdinalIgnoreCase))
+                return call;
+            if (!string.IsNullOrWhiteSpace(hit.DxCall) &&
+                !hit.DxCall.Equals(MyCall, StringComparison.OrdinalIgnoreCase))
+                return hit.DxCall.Trim();
+        }
+
+        return null;
+    }
+
+    void EnsureManualLogFields()
+    {
+        string? call = ResolveManualLogCall();
+        if (string.IsNullOrWhiteSpace(call)) return;
+        if (string.IsNullOrWhiteSpace(DxCall))
+            DxCall = call;
+
+        if (string.IsNullOrWhiteSpace(DxGrid))
+        {
+            if (SelectedRxDecode is not null)
+            {
+                var (_, grid, _) = Ft8MessageBuilder.Parse(SelectedRxDecode.Message);
+                if (!string.IsNullOrWhiteSpace(grid))
+                    DxGrid = grid!;
+                else if (!string.IsNullOrWhiteSpace(SelectedRxDecode.DxGrid))
+                    DxGrid = SelectedRxDecode.DxGrid!;
+            }
+
+            if (string.IsNullOrWhiteSpace(DxGrid) &&
+                !string.IsNullOrWhiteSpace(_seq.DxGrid))
+                DxGrid = _seq.DxGrid;
+        }
+
+        if (_qsoStartUtc is null)
+            _qsoStartUtc = DateTime.UtcNow.AddMinutes(-2);
+    }
+
     async Task LogSelectedQsoAsync()
     {
-        if (string.IsNullOrWhiteSpace(DxCall)) return;
-        // Manual Log QSO button — always show the review dialog.
-        PromptLogQso("Log QSO", force: true);
+        EnsureManualLogFields();
+        if (string.IsNullOrWhiteSpace(DxCall))
+        {
+            Status = "Add QSO needs a DX call — select an RX decode or type DX Call first.";
+            return;
+        }
+
+        // Manual Add QSO — always show the review dialog even if auto-log already ran/skipped.
+        PromptLogQso("Add QSO (manual)", force: true);
         await Task.CompletedTask;
     }
 

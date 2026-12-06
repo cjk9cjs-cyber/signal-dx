@@ -537,12 +537,12 @@
                   <ComboBox Width="100" ItemsSource="{Binding WantedKindChoices}"
                             SelectedIndex="{Binding SelectedWantedKindIndex}"
                             VerticalAlignment="Center"
-                            ToolTip="Call = exact callsign · State = IL / ON · Country = Japan / England"/>
+                            ToolTip="Call = exact callsign · State = IL / ON · Country = AU / AT / Australia / Austria (ISO-2 preferred)"/>
                   <Button DockPanel.Dock="Right" Content="Add" Command="{Binding AddWantedCommand}"
                           Style="{StaticResource AccentButton}" MinWidth="72" Margin="8,0,0,0"/>
                   <TextBox Margin="8,0,0,0"
                            Text="{Binding NewWantedValue, UpdateSourceTrigger=PropertyChanged}"
-                           ToolTip="Examples: K1ABC · IL · Japan · England"/>
+                           ToolTip="Examples: K1ABC · IL · AU (Australia) · AT (Austria) · Japan"/>
                 </DockPanel>
                 <TextBlock DockPanel.Dock="Bottom" Margin="0,8,0,0"
                            Foreground="{StaticResource MutedBrush}" FontSize="11"

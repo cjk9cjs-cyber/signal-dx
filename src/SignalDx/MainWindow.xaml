@@ -524,6 +524,9 @@
             <DockPanel DockPanel.Dock="Top" Margin="8,6">
               <TextBlock Text="RX FREQUENCY" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}"/>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Add QSO" Command="{Binding LogQsoCommand}" Padding="8,2" Margin="0,0,6,0"
+                        Style="{StaticResource AccentButton}"
+                        ToolTip="Manually log a QSO from the current DX / selected RX decode when auto-log missed it"/>
                 <Button Content="QRZ" Command="{Binding LookupQrzCommand}" Padding="8,2" Margin="0,0,6,0"
                         ToolTip="Open selected / DX call on qrz.com in your browser"/>
                 <Button Content="Reset seq" Command="{Binding ResetSeqCommand}" Padding="8,2" Margin="0,0,6,0"
