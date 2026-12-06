@@ -531,9 +531,14 @@
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="1"
                     CornerRadius="2"
+                    ClipToBounds="True"
                     SnapsToDevicePixels="True">
               <Grid x:Name="PART_Track">
-                <Rectangle x:Name="PART_Indicator" HorizontalAlignment="Left" Fill="{TemplateBinding Foreground}"/>
+                <Rectangle x:Name="PART_Indicator"
+                           HorizontalAlignment="Left"
+                           VerticalAlignment="Stretch"
+                           Height="{Binding ActualHeight, ElementName=PART_Track}"
+                           Fill="{TemplateBinding Foreground}"/>
               </Grid>
             </Border>
           </ControlTemplate>
@@ -549,28 +554,28 @@
             <Grid VerticalAlignment="Center" MinHeight="18">
               <Track x:Name="PART_Track">
                 <Track.DecreaseRepeatButton>
-                  <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
+                  <RepeatButton Command="Slider.DecreaseLarge" Focusable="False" IsTabStop="False">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
-                        <Border Height="4" VerticalAlignment="Center" CornerRadius="2" Background="#3FC0E0"/>
+                        <Border Height="8" VerticalAlignment="Center" CornerRadius="2" Background="#3FC0E0"/>
                       </ControlTemplate>
                     </RepeatButton.Template>
                   </RepeatButton>
                 </Track.DecreaseRepeatButton>
                 <Track.IncreaseRepeatButton>
-                  <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
+                  <RepeatButton Command="Slider.IncreaseLarge" Focusable="False" IsTabStop="False">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
-                        <Border Height="4" VerticalAlignment="Center" CornerRadius="2" Background="#1E2C44"/>
+                        <Border Height="8" VerticalAlignment="Center" CornerRadius="2" Background="#1E2C44"/>
                       </ControlTemplate>
                     </RepeatButton.Template>
                   </RepeatButton>
                 </Track.IncreaseRepeatButton>
                 <Track.Thumb>
-                  <Thumb>
+                  <Thumb Focusable="False">
                     <Thumb.Template>
                       <ControlTemplate TargetType="Thumb">
-                        <Ellipse Width="12" Height="12" Fill="#E7EEF8"/>
+                        <Ellipse Width="14" Height="14" Fill="#E7EEF8"/>
                       </ControlTemplate>
                     </Thumb.Template>
                   </Thumb>
