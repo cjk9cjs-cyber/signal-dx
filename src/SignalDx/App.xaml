@@ -532,7 +532,7 @@
                     BorderThickness="1"
                     CornerRadius="2"
                     SnapsToDevicePixels="True">
-              <Grid>
+              <Grid x:Name="PART_Track">
                 <Rectangle x:Name="PART_Indicator" HorizontalAlignment="Left" Fill="{TemplateBinding Foreground}"/>
               </Grid>
             </Border>
