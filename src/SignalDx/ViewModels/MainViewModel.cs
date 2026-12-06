@@ -904,7 +904,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             _waterfall.WsprDisplayMode = false;
             _waterfall.ChannelWidthHz = Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase) ? 90 : 50;
-            _waterfall.SnapHz = 6.25;
+            // Continuous 1 Hz placement — the old 6.25 Hz FT8 tone grid felt locked to slots.
+            _waterfall.SnapHz = 1;
             _waterfall.SlotSeconds = Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase)
                 ? Ft4ChannelEncoder.SlotSeconds
                 : 15;
