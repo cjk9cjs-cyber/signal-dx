@@ -1913,9 +1913,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (!string.IsNullOrWhiteSpace(resolved))
             {
                 DxCall = resolved;
-                var (_, txGrid, _) = Ft8MessageBuilder.Parse(value.Message);
-                if (!string.IsNullOrWhiteSpace(txGrid))
-                    DxGrid = txGrid!;
+                var (_, hashedGrid, _) = Ft8MessageBuilder.Parse(value.Message);
+                if (!string.IsNullOrWhiteSpace(hashedGrid))
+                    DxGrid = hashedGrid!;
                 else if (!string.IsNullOrWhiteSpace(value.DxGrid))
                     DxGrid = value.DxGrid!;
                 _qsoStartUtc = DateTime.UtcNow;
