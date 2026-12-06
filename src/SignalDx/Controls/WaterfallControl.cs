@@ -11,7 +11,10 @@ public sealed class FrequencyPickEventArgs : EventArgs
     public required int Hz { get; init; }
     public required bool SetRx { get; init; }
     public required bool SetTx { get; init; }
+    /// <summary>True only when the pointer clicked a callsign label, not while sliding the bars.</summary>
     public required bool SnapToDecode { get; init; }
+    /// <summary>True for press and move. False on release, when the receive list should refresh once.</summary>
+    public bool Dragging { get; init; }
 }
 
 /// <summary>Call-sign label styling on the waterfall; higher values draw first and win overlaps.</summary>
@@ -85,6 +88,7 @@ public sealed class WaterfallControl : FrameworkElement
     long? _lastSlotIndex;
     readonly List<(int AgeRows, DateTime SlotLocal)> _timeMarks = new();
     readonly List<CallSignMark> _callSigns = new();
+    readonly List<(Rect Box, int Hz)> _callSignHits = new();
     const int MaxCallSignMarks = 400;
     static readonly Color CallSignTextColor = Color.FromRgb(0xE7, 0xEE, 0xF8);
     static readonly Color CallSignActiveColor = Color.FromRgb(0x1F, 0x7A, 0x3A);
@@ -142,7 +146,7 @@ public sealed class WaterfallControl : FrameworkElement
         // doesn't stair-step. Empty pixels stay the solid background color.
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
         RenderOptions.SetEdgeMode(this, EdgeMode.Aliased);
-        ToolTip = "Left-click: set Rx (+ Tx if locked)\nRight-click / Shift+click: set Tx only\nDrag to slide anywhere (1 Hz)\nClick near a decode to select it";
+        ToolTip = "Left-click: set Rx (+ Tx if locked)\nRight-click / Shift+click: set Tx only\nDrag to slide anywhere (1 Hz)\nClick a callsign to select that station";
         SizeChanged += (_, _) => EnsureBitmapMatchesLayout();
         Loaded += (_, _) => EnsureBitmapMatchesLayout();
     }
@@ -211,7 +215,7 @@ public sealed class WaterfallControl : FrameworkElement
             _wsprDisplay = value;
             ToolTip = value
                 ? "WSPR-2 passband (1400–1600 Hz)\nLeft-click: set Tx/Rx\nRight-click / Shift: Tx only"
-                : "Left-click: set Rx (+ Tx if locked)\nRight-click / Shift+click: set Tx only\nDrag to slide anywhere (1 Hz)\nClick near a decode to select it";
+                : "Left-click: set Rx (+ Tx if locked)\nRight-click / Shift+click: set Tx only\nDrag to slide anywhere (1 Hz)\nClick a callsign to select that station";
         }
     }
 
@@ -495,7 +499,7 @@ public sealed class WaterfallControl : FrameworkElement
         Focus();
         CaptureMouse();
         BeginDrag(e.GetPosition(this), setsTx: (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift);
-        ApplyPointer(_dragStart, setRx: !_dragSetsTx, setTx: _dragSetsTx || LockTxToRx, snap: false);
+        ApplyPointer(_dragStart, setRx: !_dragSetsTx, setTx: _dragSetsTx || LockTxToRx, snap: false, dragging: true);
         e.Handled = true;
         base.OnMouseLeftButtonDown(e);
     }
@@ -505,7 +509,7 @@ public sealed class WaterfallControl : FrameworkElement
         Focus();
         CaptureMouse();
         BeginDrag(e.GetPosition(this), setsTx: true);
-        ApplyPointer(_dragStart, setRx: false, setTx: true, snap: false);
+        ApplyPointer(_dragStart, setRx: false, setTx: true, snap: false, dragging: true);
         e.Handled = true;
         base.OnMouseRightButtonDown(e);
     }
@@ -518,12 +522,12 @@ public sealed class WaterfallControl : FrameworkElement
         if (_dragging && e.LeftButton == MouseButtonState.Pressed)
         {
             NoteDragMove(pos);
-            ApplyPointer(pos, setRx: !_dragSetsTx, setTx: _dragSetsTx || LockTxToRx, snap: false);
+            ApplyPointer(pos, setRx: !_dragSetsTx, setTx: _dragSetsTx || LockTxToRx, snap: false, dragging: true);
         }
         else if (_dragging && e.RightButton == MouseButtonState.Pressed)
         {
             NoteDragMove(pos);
-            ApplyPointer(pos, setRx: false, setTx: true, snap: false);
+            ApplyPointer(pos, setRx: false, setTx: true, snap: false, dragging: true);
         }
         else
         {
@@ -538,8 +542,12 @@ public sealed class WaterfallControl : FrameworkElement
     {
         if (_dragging)
         {
-            // Click near a decode can stick to it; a slide keeps the exact Hz under the pointer.
-            ApplyPointer(e.GetPosition(this), setRx: !_dragSetsTx, setTx: _dragSetsTx || LockTxToRx, snap: !_dragMoved);
+            // A slide stays on the Hz under the pointer. Only a click on a callsign label selects that station.
+            var pos = e.GetPosition(this);
+            int callHz = 0;
+            bool select = !_dragMoved && TryHitCallSign(pos, out callHz);
+            ApplyPointer(pos, setRx: !_dragSetsTx, setTx: _dragSetsTx || LockTxToRx,
+                snap: select, dragging: false, hzOverride: select ? callHz : null);
             EndDrag();
             e.Handled = true;
         }
@@ -550,7 +558,11 @@ public sealed class WaterfallControl : FrameworkElement
     {
         if (_dragging)
         {
-            ApplyPointer(e.GetPosition(this), setRx: false, setTx: true, snap: !_dragMoved);
+            var pos = e.GetPosition(this);
+            int callHz = 0;
+            bool select = !_dragMoved && TryHitCallSign(pos, out callHz);
+            ApplyPointer(pos, setRx: false, setTx: true,
+                snap: select, dragging: false, hzOverride: select ? callHz : null);
             EndDrag();
             e.Handled = true;
         }
@@ -570,6 +582,12 @@ public sealed class WaterfallControl : FrameworkElement
 
     protected override void OnLostMouseCapture(MouseEventArgs e)
     {
+        if (_dragging)
+        {
+            ApplyPointer(e.GetPosition(this),
+                setRx: !_dragSetsTx, setTx: _dragSetsTx || LockTxToRx,
+                snap: false, dragging: false);
+        }
         EndDrag();
         base.OnLostMouseCapture(e);
     }
@@ -599,19 +617,33 @@ public sealed class WaterfallControl : FrameworkElement
             ReleaseMouseCapture();
     }
 
-    void ApplyPointer(Point pos, bool setRx, bool setTx, bool snap)
+    void ApplyPointer(Point pos, bool setRx, bool setTx, bool snap, bool dragging, int? hzOverride = null)
     {
-        int hz = XToHz(pos.X);
-        hz = Snap(hz);
+        int hz = hzOverride ?? Snap(XToHz(pos.X));
         _previewHz = hz;
         FrequencyPicked?.Invoke(this, new FrequencyPickEventArgs
         {
             Hz = hz,
             SetRx = setRx,
             SetTx = setTx,
-            SnapToDecode = snap
+            SnapToDecode = snap,
+            Dragging = dragging
         });
         InvalidateVisual();
+    }
+
+    /// <summary>Callsign labels are drawn in waterfall space, below the spectrum plot.</summary>
+    bool TryHitCallSign(Point controlPos, out int hz)
+    {
+        hz = 0;
+        var p = new Point(controlPos.X, controlPos.Y - PlotHeight);
+        for (int i = _callSignHits.Count - 1; i >= 0; i--)
+        {
+            if (!_callSignHits[i].Box.Contains(p)) continue;
+            hz = _callSignHits[i].Hz;
+            return true;
+        }
+        return false;
     }
 
     double PlotHeight
@@ -834,7 +866,11 @@ public sealed class WaterfallControl : FrameworkElement
     /// </summary>
     void DrawCallSigns(DrawingContext dc, double wfH)
     {
-        if (!_showCallSigns || _callSigns.Count == 0 || ActualWidth <= 0 || wfH < 20) return;
+        if (!_showCallSigns || _callSigns.Count == 0 || ActualWidth <= 0 || wfH < 20)
+        {
+            _callSignHits.Clear();
+            return;
+        }
 
         var recentSlots = _callSigns
             .Select(m => m.SlotLocal)
@@ -842,10 +878,15 @@ public sealed class WaterfallControl : FrameworkElement
             .OrderByDescending(s => s)
             .Take(2)
             .ToList();
-        if (recentSlots.Count == 0) return;
+        if (recentSlots.Count == 0)
+        {
+            _callSignHits.Clear();
+            return;
+        }
 
         double dip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         var placed = new List<Rect>();
+        _callSignHits.Clear();
         var visible = _callSigns
             .Where(m => recentSlots.Contains(m.SlotLocal))
             .OrderByDescending(m => m.Tone)
@@ -871,6 +912,7 @@ public sealed class WaterfallControl : FrameworkElement
             var box = new Rect(lx - 3, ly - 1, ft.Width + 6, ft.Height + 2);
             if (placed.Any(r => r.IntersectsWith(box))) continue;
             placed.Add(box);
+            _callSignHits.Add((box, mark.Hz));
 
             var boxBrush = mark.Tone switch
             {

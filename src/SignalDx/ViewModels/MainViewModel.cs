@@ -98,6 +98,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     DecodeHit? _selectedActivityDecode;
     DecodeHit? _selectedRxDecode;
     WaterfallControl? _waterfall;
+    /// <summary>While a waterfall bar is sliding, skip the receive-list rebuild so the marker can track the pointer.</summary>
+    bool _deferHzSideEffects;
     DateTime? _qsoStartUtc;
     /// <summary>True after the log dialog was offered for the current QSO (either side's first 73).</summary>
     bool _qsoLogPrompted;
@@ -1049,7 +1051,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             Raise();
             if (_waterfall is not null) _waterfall.TxHz = value;
             InvalidateTxAudioCache();
-            RebuildRxFilter();
+            if (!_deferHzSideEffects)
+                RebuildRxFilter();
             RefreshCurrentFreqText();
             ScheduleSettingsPersist();
         }
@@ -1069,7 +1072,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _settings.AudioHzMemoryInitialized = true;
             Raise();
             if (_waterfall is not null) _waterfall.RxHz = value;
-            RebuildRxFilter();
+            if (!_deferHzSideEffects)
+                RebuildRxFilter();
             RefreshCurrentFreqText();
             ScheduleSettingsPersist();
         }
@@ -1766,7 +1770,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _statusHoldTimer.Stop();
         _pendingStatus = null;
         _statusShownUtc = DateTime.UtcNow;
-        SetField(ref _status, value);
+        // CallerMemberName here is ShowStatus, which the status-bar binding does not listen for.
+        SetField(ref _status, value, nameof(Status));
     }
 
     public string CatStatus
@@ -2824,10 +2829,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             }
         }
 
-        if (e.SetRx)
-            RxHz = hz;
-        if (e.SetTx || LockTxToRx)
-            TxHz = hz;
+        // Rebuild the receive list once on release. Doing it on every pointer sample makes the bars jump.
+        _deferHzSideEffects = true;
+        try
+        {
+            if (e.SetRx)
+                RxHz = hz;
+            if (e.SetTx || LockTxToRx)
+                TxHz = hz;
+        }
+        finally
+        {
+            _deferHzSideEffects = false;
+        }
 
         if (_waterfall is not null)
         {
@@ -2835,6 +2849,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _waterfall.TxHz = TxHz;
         }
 
+        if (e.Dragging)
+            return;
+
+        RebuildRxFilter();
         Status = LockTxToRx || (e.SetRx && e.SetTx)
             ? $"Waterfall select {hz} Hz (Rx+Tx)"
             : e.SetTx
