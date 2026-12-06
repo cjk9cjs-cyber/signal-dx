@@ -5,7 +5,7 @@
     <SolidColorBrush x:Key="BgBrush" Color="#0B1220"/>
     <SolidColorBrush x:Key="PanelBrush" Color="#121A2B"/>
     <SolidColorBrush x:Key="PanelAltBrush" Color="#182338"/>
-    <SolidColorBrush x:Key="BorderBrush" Color="#2A3A55"/>
+    <SolidColorBrush x:Key="BorderBrush" Color="#1E2C44"/>
     <SolidColorBrush x:Key="TextBrush" Color="#E7EEF8"/>
     <SolidColorBrush x:Key="MutedBrush" Color="#8FA3BF"/>
     <SolidColorBrush x:Key="AccentBrush" Color="#3FC0E0"/>

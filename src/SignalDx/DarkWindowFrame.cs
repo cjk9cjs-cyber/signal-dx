@@ -51,28 +51,11 @@ static class DarkWindowFrame
         _ = DwmSetWindowAttribute(hwnd, DwmwaCaptionColor, ref frame, sizeof(int));
         _ = DwmSetWindowAttribute(hwnd, DwmwaTextColor, ref text, sizeof(int));
 
-        // The HWND composition background stays white unless set, and that white
-        // shows as a line around the client area.
         var source = HwndSource.FromHwnd(hwnd);
         if (source?.CompositionTarget is not null)
             source.CompositionTarget.BackgroundColor = Color.FromRgb(0x0B, 0x12, 0x20);
-
-        var margins = new Margins { Left = 1, Right = 1, Top = 1, Bottom = 1 };
-        _ = DwmExtendFrameIntoClientArea(hwnd, ref margins);
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    struct Margins
-    {
-        public int Left;
-        public int Right;
-        public int Top;
-        public int Bottom;
     }
 
     [DllImport("dwmapi.dll")]
     static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
-
-    [DllImport("dwmapi.dll")]
-    static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref Margins margins);
 }
