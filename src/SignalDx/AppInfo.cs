@@ -6,16 +6,19 @@ namespace SignalDx;
 public static class AppInfo
 {
     public const string ProductName = "Signal DX Digi Decoder";
-    public const string CreatorName = "CJ Schmit";
+    public const string CreatorName = "CJ Schmit/SchmitForge Digital";
     public const string CreatorCall = "K9CJS";
     public const string CreatorEmail = "cj.k9cjs@gmail.com";
+    /// <summary>Public site shown on Settings → About (display host, no scheme).</summary>
+    public const string CreatorWebsiteHost = "schmitforge.com";
+    public const string CreatorWebsiteUrl = "https://schmitforge.com";
     /// <summary>First commit / project start date (local).</summary>
     public static readonly DateOnly DateCreated = new(2026, 11, 14);
     /// <summary>
     /// Date this assembly version was cut. Update with every version bump
     /// (see .cursor/rules/bump-version.mdc).
     /// </summary>
-    public static readonly DateOnly VersionDate = new(2026, 12, 5); // 2.25.23
+    public static readonly DateOnly VersionDate = new(2026, 12, 5); // 2.26.0
 
     public static string Version
     {

@@ -257,6 +257,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OpenHowtoCommand = new RelayCommand(OpenHowtoGuide);
         OpenReadmeCommand = new RelayCommand(OpenReadme);
         OpenHowtoPdfDownloadCommand = new RelayCommand(() => OpenExternalUrl(AppInfo.HowtoPdfUrl));
+        OpenCreatorWebsiteCommand = new RelayCommand(() => OpenExternalUrl(AppInfo.CreatorWebsiteUrl));
         OpenReleasesCommand = new RelayCommand(() => OpenExternalUrl(AppInfo.ReleasesUrl));
         CheckForUpdatesCommand = new RelayCommand(
             () => _ = CheckForUpdatesAsync(userInitiated: true),
@@ -440,6 +441,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ICommand OpenHowtoCommand { get; }
     public ICommand OpenReadmeCommand { get; }
     public ICommand OpenHowtoPdfDownloadCommand { get; }
+    public ICommand OpenCreatorWebsiteCommand { get; }
     public ICommand OpenReleasesCommand { get; }
     public ICommand CheckForUpdatesCommand { get; }
     public ICommand InstallUpdateCommand { get; }
@@ -455,6 +457,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string AboutCreator => AppInfo.CreatorName;
     public string AboutCreatorCall => AppInfo.CreatorCall;
     public string AboutCreatorEmail => AppInfo.CreatorEmail;
+    public string AboutCreatorWebsite => AppInfo.CreatorWebsiteHost;
     public string AboutVersion => AppInfo.Version;
     public string AboutVersionDate => AppInfo.VersionDateDisplay;
     public string AboutDateCreated => AppInfo.DateCreatedDisplay;

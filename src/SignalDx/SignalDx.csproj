@@ -9,11 +9,11 @@
     <AssemblyName>SignalDx</AssemblyName>
     <ApplicationTitle>Signal DX Digi Decoder</ApplicationTitle>
     <ApplicationIcon>Assets\SignalDx.ico</ApplicationIcon>
-    <Version>2.25.23</Version>
-    <InformationalVersion>2.25.23</InformationalVersion>
-    <Copyright>Copyright © 2026 CJ Schmit — K9CJS</Copyright>
-    <Authors>CJ Schmit — K9CJS</Authors>
-    <Company>K9CJS</Company>
+    <Version>2.26.0</Version>
+    <InformationalVersion>2.26.0</InformationalVersion>
+    <Copyright>Copyright © 2026 CJ Schmit / SchmitForge Digital — K9CJS</Copyright>
+    <Authors>CJ Schmit / SchmitForge Digital — K9CJS</Authors>
+    <Company>SchmitForge Digital</Company>
     <Product>Signal DX Digi Decoder</Product>
   </PropertyGroup>
   <ItemGroup>
