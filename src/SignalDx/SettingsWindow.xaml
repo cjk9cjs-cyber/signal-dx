@@ -686,6 +686,7 @@
                   <RowDefinition Height="Auto"/>
                   <RowDefinition Height="Auto"/>
                   <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Creator"
@@ -703,19 +704,28 @@
                 <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding AboutCreatorEmail}"
                            FontWeight="SemiBold" Margin="0,0,0,10"/>
 
-                <TextBlock Grid.Row="3" Grid.Column="0" Text="Version"
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Website"
                            Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"/>
-                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding AboutVersion}"
+                <TextBlock Grid.Row="3" Grid.Column="1" Margin="0,0,0,10">
+                  <Hyperlink Command="{Binding OpenCreatorWebsiteCommand}"
+                             Foreground="{StaticResource AccentBrush}">
+                    <Run Text="{Binding AboutCreatorWebsite, Mode=OneWay}"/>
+                  </Hyperlink>
+                </TextBlock>
+
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Version"
+                           Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"/>
+                <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding AboutVersion}"
                            FontWeight="SemiBold" Margin="0,0,0,10"/>
 
-                <TextBlock Grid.Row="4" Grid.Column="0" Text="Version date"
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="Version date"
                            Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"/>
-                <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding AboutVersionDate}"
+                <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding AboutVersionDate}"
                            FontWeight="SemiBold" Margin="0,0,0,10"/>
 
-                <TextBlock Grid.Row="5" Grid.Column="0" Text="Date created"
+                <TextBlock Grid.Row="6" Grid.Column="0" Text="Date created"
                            Foreground="{StaticResource MutedBrush}"/>
-                <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding AboutDateCreated}"
+                <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding AboutDateCreated}"
                            FontWeight="SemiBold"/>
               </Grid>
 
