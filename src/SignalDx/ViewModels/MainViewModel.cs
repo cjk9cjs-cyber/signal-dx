@@ -3866,9 +3866,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     bool TryAutoReplyToDecode(DecodeHit hit)
     {
-        // "<...> DXCALL …" replies keep IsToMe=false when our hash did not resolve — still advance
-        // when that DXCALL is the station we are working.
-        if (!hit.IsToMe && !IsDecodeFromWorkingStation(hit))
+        // Require an explicit address to us. Do not treat "<...> DX …" as to-me while calling a
+        // hashed station — that unresolved hash is often their reply to someone else.
+        if (!hit.IsToMe)
             return false;
 
         bool midQso = _seq.Phase is QsoPhase.CallingDx or QsoPhase.SentReport
@@ -4069,15 +4069,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (parts.Length < 2) return false;
 
         string my = MyCall.Trim();
+        string first = (Ft8MessageBuilder.UnwrapHashed(parts[0]) ?? parts[0]).Trim();
         string their = (Ft8MessageBuilder.UnwrapHashed(parts[1]) ?? parts[1]).Trim();
         if (string.IsNullOrWhiteSpace(their) || their is "<...>" or "..." || their.StartsWith('<'))
             return false;
 
-        // Plain "MYCALL DX …" or unresolved "<...> DX …" (our call hash not in decoder table).
-        bool addressedToMe =
-            parts[0].Equals(my, StringComparison.OrdinalIgnoreCase) ||
-            parts[0] is "<...>" or "...";
-        if (!addressedToMe)
+        // Must be addressed to our call (MYCALL or resolved <MYCALL>). Never "<...>".
+        if (parts[0] is "<...>" or "..." || first is "<...>" or "..." ||
+            !first.Equals(my, StringComparison.OrdinalIgnoreCase))
             return false;
 
         if (their.Equals(work, StringComparison.OrdinalIgnoreCase))

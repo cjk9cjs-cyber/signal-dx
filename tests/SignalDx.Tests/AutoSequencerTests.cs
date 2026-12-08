@@ -359,19 +359,43 @@ public class AutoSequencerTests
     }
 
     [Fact]
-    public void UnresolvedHashReplyFromWorkingStation_AdvancesOffTx1()
+    public void UnresolvedHashReplyToWorkingDx_DoesNotAdvance_MayBeOtherStation()
     {
-        // JTDX often prints our hashed call as <...> when the hash table missed mycall.
+        // While calling a hashed DX, their "<...> DX -12" is often a reply to someone else
+        // whose call hash did not resolve — must NOT steal that QSO onto our Tx2/Tx3.
         var station = new StationSettings { MyCall = "K9CJS", MyGrid = "EN52XW" };
         var seq = new AutoSequencer();
         seq.StartWorking("W1AW/1", "FN31", "-08");
         Assert.Equal(QsoPhase.CallingDx, seq.Phase);
         Assert.Equal("<W1AW/1> K9CJS EN52", seq.NextTxMessage(station)); // 6-char grid truncated
 
-        Assert.True(seq.TryAdvanceFromDecode("<...> W1AW/1 -12", station));
+        Assert.False(seq.TryAdvanceFromDecode("<...> W1AW/1 -12", station));
+        Assert.Equal(QsoPhase.CallingDx, seq.Phase);
+        Assert.Equal("<W1AW/1> K9CJS EN52", seq.NextTxMessage(station));
+    }
+
+    [Fact]
+    public void ExplicitReplyFromHashedDx_StillAdvances()
+    {
+        var station = new StationSettings { MyCall = "K9CJS", MyGrid = "EN52" };
+        var seq = new AutoSequencer();
+        seq.StartWorking("W1AW/1", "FN31", "-08");
+
+        Assert.True(seq.TryAdvanceFromDecode("K9CJS <W1AW/1> -12", station));
         Assert.Equal(QsoPhase.SentRogerReport, seq.Phase);
-        Assert.Equal("W1AW/1", seq.DxCall);
         Assert.Equal("<W1AW/1> K9CJS R-12", seq.NextTxMessage(station));
+    }
+
+    [Fact]
+    public void ReplyAddressedToSomeoneElse_DoesNotAdvanceWhileCallingHashedDx()
+    {
+        var station = new StationSettings { MyCall = "K9CJS", MyGrid = "EN52" };
+        var seq = new AutoSequencer();
+        seq.StartWorking("W1AW/1", "FN31", "-08");
+
+        Assert.False(seq.TryAdvanceFromDecode("K1ABC <W1AW/1> -10", station));
+        Assert.False(seq.TryAdvanceFromDecode("<K1ABC> W1AW/1 -10", station));
+        Assert.Equal(QsoPhase.CallingDx, seq.Phase);
     }
 
     [Fact]
