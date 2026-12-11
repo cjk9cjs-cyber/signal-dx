@@ -59,7 +59,11 @@ public sealed class AutoSequencer
     {
         call = (Ft8MessageBuilder.UnwrapHashed(call) ?? "").Trim().ToUpperInvariant();
         if (!DxCall.Equals(call, StringComparison.OrdinalIgnoreCase))
+        {
             ClearReports();
+            // Previous station's grid must not stick (e.g. CT7BRV IM58 onto ZS6MGM).
+            DxGrid = "";
+        }
         DxCall = call;
     }
 

@@ -1692,7 +1692,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             string normalized = raw.Length > 2 && raw[0] == '<' && raw[^1] == '>' && raw != "<...>"
                 ? raw[1..^1].Trim()
                 : raw;
+            string previous = _dxCall;
             if (!SetField(ref _dxCall, normalized)) return;
+            // Changing DX must drop the prior station's grid (distance / log would be wrong).
+            if (!previous.Equals(normalized, StringComparison.OrdinalIgnoreCase))
+            {
+                string? preferred = CallGridDatabase.PreferredGrid(normalized, decodedGrid: null);
+                DxGrid = preferred ?? "";
+            }
             Raise(nameof(ActiveQsoCall));
             RefreshMacroPreviews();
             CommandManager.InvalidateRequerySuggested();
@@ -1917,12 +1924,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             string? resolved = HashedCallHint.ResolveForTx(value, Activity, MyCall, DxCall);
             if (!string.IsNullOrWhiteSpace(resolved))
             {
+                // DxCall setter replaces any previous station's grid via CALL3.
                 DxCall = resolved;
                 var (_, hashedGrid, _) = Ft8MessageBuilder.Parse(value.Message);
-                if (!string.IsNullOrWhiteSpace(hashedGrid))
-                    DxGrid = hashedGrid!;
-                else if (!string.IsNullOrWhiteSpace(value.DxGrid))
-                    DxGrid = value.DxGrid!;
+                string? fromDecode = !string.IsNullOrWhiteSpace(hashedGrid) ? hashedGrid : value.DxGrid;
+                if (!string.IsNullOrWhiteSpace(fromDecode))
+                    DxGrid = CallGridDatabase.PreferredGrid(resolved, fromDecode) ?? fromDecode!;
                 _qsoStartUtc = DateTime.UtcNow;
                 _qsoLogPrompted = false;
                 Status = $"Hashed decode → {resolved} @ {value.Hz} Hz";
@@ -1940,11 +1947,25 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         string? call = !string.IsNullOrWhiteSpace(txCall) ? txCall : value.DxCall;
         if (!string.IsNullOrWhiteSpace(call) &&
             !call.Equals(MyCall, StringComparison.OrdinalIgnoreCase))
+        {
+            // DxCall setter clears/replaces DxGrid for a new station (CALL3 preferred).
             DxCall = call;
-
-        string? grid = !string.IsNullOrWhiteSpace(txGrid) ? txGrid : value.DxGrid;
-        if (!string.IsNullOrWhiteSpace(grid))
-            DxGrid = grid!;
+            string? fromDecode = !string.IsNullOrWhiteSpace(txGrid) ? txGrid : value.DxGrid;
+            if (!string.IsNullOrWhiteSpace(fromDecode))
+                DxGrid = CallGridDatabase.PreferredGrid(call, fromDecode) ?? fromDecode!;
+            else if (string.IsNullOrWhiteSpace(DxGrid))
+            {
+                string? stored = CallGridDatabase.Lookup(call);
+                if (!string.IsNullOrWhiteSpace(stored))
+                    DxGrid = stored!;
+            }
+        }
+        else
+        {
+            string? grid = !string.IsNullOrWhiteSpace(txGrid) ? txGrid : value.DxGrid;
+            if (!string.IsNullOrWhiteSpace(grid))
+                DxGrid = grid!;
+        }
 
         _qsoStartUtc = DateTime.UtcNow;
         _qsoLogPrompted = false;
@@ -5225,12 +5246,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     QsoEntry BuildQsoDraft()
     {
-        string dxGrid = DxGrid.Trim().ToUpperInvariant();
+        string dxCall = DxCall.Trim().ToUpperInvariant();
+        // Prefer CALL3 / known grid for this call — never keep a previous station's square.
+        string dxGrid = (CallGridDatabase.PreferredGrid(dxCall, DxGrid) ?? DxGrid ?? "")
+            .Trim().ToUpperInvariant();
+        if (!string.IsNullOrWhiteSpace(dxGrid) &&
+            !string.Equals(dxGrid, DxGrid, StringComparison.OrdinalIgnoreCase))
+            DxGrid = dxGrid;
+
         string comment = "";
         if (Maidenhead.DistanceMiles(MyGrid, dxGrid) is double mi)
             comment = $"Distance: {Math.Round(mi)} mi";
 
-        string dxCall = DxCall.Trim().ToUpperInvariant();
         bool seqIsThisDx = _seq.DxCall.Equals(dxCall, StringComparison.OrdinalIgnoreCase);
 
         return new QsoEntry
@@ -5291,22 +5318,27 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         string? call = ResolveManualLogCall();
         if (string.IsNullOrWhiteSpace(call)) return;
         if (string.IsNullOrWhiteSpace(DxCall))
-            DxCall = call;
+            DxCall = call; // setter fills CALL3 grid when available
 
         if (string.IsNullOrWhiteSpace(DxGrid))
         {
+            string? fromDecode = null;
             if (SelectedRxDecode is not null)
             {
                 var (_, grid, _) = Ft8MessageBuilder.Parse(SelectedRxDecode.Message);
-                if (!string.IsNullOrWhiteSpace(grid))
-                    DxGrid = grid!;
-                else if (!string.IsNullOrWhiteSpace(SelectedRxDecode.DxGrid))
-                    DxGrid = SelectedRxDecode.DxGrid!;
+                fromDecode = !string.IsNullOrWhiteSpace(grid) ? grid : SelectedRxDecode.DxGrid;
             }
 
-            if (string.IsNullOrWhiteSpace(DxGrid) &&
-                !string.IsNullOrWhiteSpace(_seq.DxGrid))
-                DxGrid = _seq.DxGrid;
+            if (string.IsNullOrWhiteSpace(fromDecode) &&
+                !string.IsNullOrWhiteSpace(_seq.DxGrid) &&
+                _seq.DxCall.Equals(DxCall, StringComparison.OrdinalIgnoreCase))
+                fromDecode = _seq.DxGrid;
+
+            string? preferred = CallGridDatabase.PreferredGrid(DxCall, fromDecode);
+            if (!string.IsNullOrWhiteSpace(preferred))
+                DxGrid = preferred!;
+            else if (!string.IsNullOrWhiteSpace(fromDecode))
+                DxGrid = fromDecode!;
         }
 
         if (_qsoStartUtc is null)
