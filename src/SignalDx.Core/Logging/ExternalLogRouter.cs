@@ -174,9 +174,9 @@ public sealed class ExternalLogRouter : IDisposable
         if (settings.ClubLogEnabled)
         {
             var (ok, msg) = await _clubLog.UploadAsync(
-                qso, settings.ClubLogEmail, settings.MyCall, settings.ClubLogPassword, ct)
+                qso, settings.MyCall, settings.ClubLogApiToken, ct)
                 .ConfigureAwait(false);
-            notes.Add(ok ? "ClubLog" : msg);
+            notes.Add(ok ? msg : msg);
         }
 
         if (settings.QrzEnabled)

@@ -2702,16 +2702,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set { _settings.ClubLogEnabled = value; Raise(); }
     }
 
-    public string ClubLogEmail
+    public string ClubLogApiToken
     {
-        get => _settings.ClubLogEmail;
-        set { _settings.ClubLogEmail = value; Raise(); }
-    }
-
-    public string ClubLogPassword
-    {
-        get => _settings.ClubLogPassword;
-        set { _settings.ClubLogPassword = value; Raise(); }
+        get => _settings.ClubLogApiToken;
+        set { _settings.ClubLogApiToken = value; Raise(); }
     }
 
     public bool LotwEnabled

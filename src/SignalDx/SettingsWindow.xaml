@@ -346,21 +346,13 @@
               <StackPanel>
                 <TextBlock Text="Club Log" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
                 <CheckBox Content="Upload on Log QSO" IsChecked="{Binding ClubLogEnabled}" Margin="0,0,0,8"/>
-                <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="80"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="80"/>
-                    <ColumnDefinition Width="*"/>
-                  </Grid.ColumnDefinitions>
-                  <Label Content="Email"/>
-                  <TextBox Grid.Column="1" Margin="0,0,12,0"
-                           Text="{Binding ClubLogEmail, UpdateSourceTrigger=PropertyChanged}"/>
-                  <Label Grid.Column="2" Content="Password"/>
-                  <PasswordBox Grid.Column="3"
-                               helpers:PasswordBoxBinder.BindPassword="True"
-                               helpers:PasswordBoxBinder.BoundPassword="{Binding ClubLogPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                </Grid>
+                <DockPanel>
+                  <Label Content="API token" DockPanel.Dock="Left"/>
+                  <PasswordBox helpers:PasswordBoxBinder.BindPassword="True"
+                               helpers:PasswordBoxBinder.BoundPassword="{Binding ClubLogApiToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                </DockPanel>
+                <TextBlock Margin="0,8,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                           Text="Club Log no longer accepts email/password uploads. Sign in at clublog.org, open Settings → API, Create token, and paste the cl_… secret here. Use a normal token for real QSOs (test-mode tokens check the upload but store nothing)."/>
               </StackPanel>
             </Border>
 
@@ -637,7 +629,7 @@
                 <TextBlock Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
                            Text="All settings (station, audio devices, CAT, decoder, display, macros, alerts), QSO log, ADIF log, Wanted list, worked calls."/>
                 <TextBlock Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
-                           Text="The backup includes your QRZ and Club Log passwords and API keys in plain text. Keep the zip somewhere private."/>
+                           Text="The backup includes your QRZ and Club Log API tokens in plain text. Keep the zip somewhere private."/>
                 <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
                            Text="Not included: custom alert sound files (only their paths are saved) and the bundled JTDX / Hamlib tools, which the installer provides."/>
                 <TextBlock Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap"
