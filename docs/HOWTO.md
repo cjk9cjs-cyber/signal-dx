@@ -92,7 +92,7 @@ Useful CAT options:
 | **ADIF append** | Append each logged QSO to a `.adi` file |
 | **PSK Reporter** | Spot decoded stations (FT8/FT4/WSPR) |
 | **WSPRnet** | Upload WSPR spots when in WSPR-2 (`Upload spots` on the WSPR toolbar) |
-| **Club Log / QRZ** | Upload on **Log QSO**; QRZ can also look up DX when you select activity |
+| **Club Log / QRZ** | Upload on **Log QSO**. Club Log needs an API token from clublog.org **Settings → API** (paste the `cl_…` secret under **Settings → Logbooks**). QRZ can also look up DX when you select activity |
 
 Local QSO history is stored under `%LocalAppData%\SignalDx\`. Use **Export ADIF** anytime for a full file.
 
@@ -110,7 +110,7 @@ With **Send Status and Decode packets** on, Signal DX sends the WSJT-X Status an
 
 ### G2. Back up your settings (before a reinstall)
 
-**Settings → Backup → Back up…** saves your settings, QSO log, ADIF log, Wanted list, and worked calls to one zip. After a clean reinstall, use **Restore…**, pick the zip, and let Signal DX restart. The zip contains your QRZ / Club Log passwords and API keys in plain text, so keep it private. Custom alert sound files are not included (only their paths).
+**Settings → Backup → Back up…** saves your settings, QSO log, ADIF log, Wanted list, and worked calls to one zip. After a clean reinstall, use **Restore…**, pick the zip, and let Signal DX restart. The zip contains your QRZ / Club Log API tokens in plain text, so keep it private. Custom alert sound files are not included (only their paths).
 
 ### H. Ready to transmit
 
@@ -215,7 +215,7 @@ On **Log QSO**, Signal DX can:
 
 - Append ADIF
 - Emit WSJT-X UDP (heartbeat, Status, Decode, logged QSO / ADIF packets)
-- Upload Club Log / QRZ when enabled
+- Upload Club Log / QRZ when enabled (Club Log: REST API token, not password)
 - Keep a local JSON log and worked-calls list for Band Activity highlighting
 
 ---

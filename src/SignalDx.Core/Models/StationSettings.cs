@@ -108,8 +108,12 @@ public sealed class StationSettings
     public string AdifPath { get; set; } = "";
     public string ExportFolder { get; set; } = "";
     public bool ClubLogEnabled { get; set; }
+    /// <summary>Legacy Club Log login email; kept so old settings files still load.</summary>
     public string ClubLogEmail { get; set; } = "";
+    /// <summary>Legacy Club Log password; REST uploads use <see cref="ClubLogApiToken"/> instead.</summary>
     public string ClubLogPassword { get; set; } = "";
+    /// <summary>Club Log REST API token from clublog.org Settings → API (starts with cl_).</summary>
+    public string ClubLogApiToken { get; set; } = "";
     public bool QrzEnabled { get; set; }
     public string QrzApiKey { get; set; } = "";
     /// <summary>QRZ.com account for XML callsign lookup (Logbooks tab).</summary>
