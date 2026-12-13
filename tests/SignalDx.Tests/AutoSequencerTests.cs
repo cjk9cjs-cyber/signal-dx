@@ -255,6 +255,19 @@ public class AutoSequencerTests
     }
 
     [Fact]
+    public void StartWorking_ClearsPriorStationGridWhenNewCallHasNoGrid()
+    {
+        // CT7BRV IM58 must not stick onto ZS6MGM (no grid in Tx2/Tx3).
+        var seq = new AutoSequencer();
+        seq.StartWorking("CT7BRV", "IM58", "-10");
+        Assert.Equal("IM58", seq.DxGrid);
+
+        seq.StartWorking("ZS6MGM", "", "-12");
+        Assert.Equal("ZS6MGM", seq.DxCall);
+        Assert.Equal("", seq.DxGrid);
+    }
+
+    [Fact]
     public void HashedCallsign_IsUnwrappedForReplyAndAdvance()
     {
         var station = new StationSettings { MyCall = "K9CJS", MyGrid = "EN52" };
