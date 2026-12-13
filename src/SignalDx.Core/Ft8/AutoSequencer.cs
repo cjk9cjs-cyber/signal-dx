@@ -250,13 +250,12 @@ public sealed class AutoSequencer
         string my = station.MyCall.Trim().ToUpperInvariant();
         string theirRaw = parts[1];
         string theirCall = (Ft8MessageBuilder.UnwrapHashed(theirRaw) ?? theirRaw).Trim().ToUpperInvariant();
-        // "<...> DXCALL …" — decoder did not resolve our hashed call; treat as to-us only when
-        // we are already working that transmitter (avoids stealing random hashed traffic while CQ).
-        bool unresolvedToMe =
-            IsUnresolvedHashToken(parts[0]) &&
-            !string.IsNullOrWhiteSpace(DxCall) &&
-            theirCall.Equals(DxCall, StringComparison.OrdinalIgnoreCase);
-        bool toMe = parts[0].Equals(my, StringComparison.OrdinalIgnoreCase) || unresolvedToMe;
+        // Addressee must be our call (plain or resolved <MYCALL>). Do NOT treat "<...>" as to-us —
+        // that unresolved hash is often another station the DX is working.
+        string first = (Ft8MessageBuilder.UnwrapHashed(parts[0]) ?? parts[0]).Trim();
+        bool toMe = first.Equals(my, StringComparison.OrdinalIgnoreCase) &&
+                    !IsUnresolvedHashToken(parts[0]) &&
+                    first != "...";
 
         var token = ExtractQsoToken(message);
         string last = parts[^1];
