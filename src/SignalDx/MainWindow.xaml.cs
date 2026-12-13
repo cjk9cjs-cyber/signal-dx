@@ -48,7 +48,22 @@ public partial class MainWindow : Window
             CachePaneGeometry();
             FlushLayoutToSettings(saveToDisk: true);
         };
-        Closed += (_, _) => _vm.Dispose();
+        Closed += (_, _) =>
+        {
+            ThemeService.Changed -= OnThemeChanged;
+            _vm.Dispose();
+        };
+        ThemeService.Changed += OnThemeChanged;
+    }
+
+    void OnThemeChanged()
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            Waterfall.InvalidateVisual();
+            BandActivityGrid.Items.Refresh();
+            RxActivityGrid.Items.Refresh();
+        });
     }
 
     void OnLoaded(object sender, RoutedEventArgs e)

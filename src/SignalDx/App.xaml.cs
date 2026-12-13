@@ -15,6 +15,7 @@ public partial class App : Application
             new RoutedEventHandler(OnWindowLoaded));
 
         SettingsBackupService.ApplyPendingRestore();
+        ThemeService.ApplySaved();
         base.OnStartup(e);
 
         var splash = SplashHost.Show();

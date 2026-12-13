@@ -177,6 +177,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (!LooksDigiMode(_settings.HamlibMode))
             _settings.HamlibMode = "DATA-U";
         WaterfallPalettes = new ObservableCollection<string>(WaterfallPalette.Names);
+        UiThemes = new ObservableCollection<string>([ThemeService.Dark, ThemeService.Light]);
+        _settings.UiTheme = ThemeService.Normalize(_settings.UiTheme);
         RefreshPorts();
         ReloadHamlibModels(forceRefresh: false);
         RebuildBandPresetList();
@@ -395,6 +397,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ObservableCollection<string> HamlibModelChoices { get; } = [];
     public ObservableCollection<string> HamlibModes { get; }
     public ObservableCollection<string> WaterfallPalettes { get; }
+    public ObservableCollection<string> UiThemes { get; }
 
     public ICommand StartMonitorCommand { get; }
     public ICommand StopMonitorCommand { get; }
@@ -1417,6 +1420,22 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    public string SelectedUiTheme
+    {
+        get => ThemeService.Normalize(_settings.UiTheme);
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value)) return;
+            string theme = ThemeService.Normalize(value);
+            if (_settings.UiTheme == theme && ThemeService.IsLight == (theme == ThemeService.Light))
+                return;
+            _settings.UiTheme = theme;
+            Raise();
+            ThemeService.Apply(theme);
+            SaveSettingsNow();
+        }
+    }
+
     public string SelectedWaterfallPalette
     {
         get => _settings.WaterfallPalette;
@@ -1675,7 +1694,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set => SetField(ref _rxLevelNorm, value);
     }
 
-    Brush _rxLevelBrush = RxIdleBrush;
+    Brush _rxLevelBrush = LevelBrush("MutedBrush", 0x8F, 0xA3, 0xBF);
 
     public Brush RxLevelBrush
     {
@@ -3603,7 +3622,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _rxLevelSmoothDb = -80;
             RxLevelNorm = 0;
             RxLevelText = "IN —";
-            RxLevelBrush = RxIdleBrush;
+            RxLevelBrush = LevelBrush("MutedBrush", 0x8F, 0xA3, 0xBF);
             return;
         }
 
@@ -3627,14 +3646,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         RxLevelNorm = Math.Clamp((db + 70.0) / 60.0, 0, 1);
 
         bool clipping = peak >= 0.99;
-        RxLevelBrush = clipping || db > -12 ? RxHotBrush : db < -45 ? RxLowBrush : RxGoodBrush;
+        RxLevelBrush = clipping || db > -12 ? LevelBrush("RxHotBrush", 0xE0, 0x4F, 0x3F)
+            : db < -45 ? LevelBrush("RxLowBrush", 0xE3, 0xB3, 0x41)
+            : LevelBrush("GoodBrush", 0x4F, 0xCF, 0x8A);
         RxLevelText = clipping ? $"IN {db:0} dB CLIP" : $"IN {db:0} dB";
     }
 
-    static readonly Brush RxIdleBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x8F, 0xA3, 0xBF)));
-    static readonly Brush RxLowBrush = Frozen(new SolidColorBrush(Color.FromRgb(0xE3, 0xB3, 0x41)));
-    static readonly Brush RxGoodBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x4F, 0xCF, 0x8A)));
-    static readonly Brush RxHotBrush = Frozen(new SolidColorBrush(Color.FromRgb(0xE0, 0x4F, 0x3F)));
+    static Brush LevelBrush(string key, byte r, byte g, byte b) =>
+        Application.Current?.TryFindResource(key) as Brush
+        ?? Frozen(new SolidColorBrush(Color.FromRgb(r, g, b)));
 
     static Brush Frozen(Brush b)
     {

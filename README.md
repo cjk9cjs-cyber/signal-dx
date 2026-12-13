@@ -65,6 +65,7 @@ Open **Settings** from the main window for:
 
 - **Hamlib / CAT** — model, device, `rigctld`, connect/PTT/mode/freq
 - **Logbooks** — WSJT-X UDP, ADIF path, Club Log, QRZ
+- **Display** — Light or Dark console theme (Dark is the default). The switch applies immediately and is saved.
 - **Decoder** — path to `jtdxjt9.exe` and decode depth (1–3)
 - **Wanted** — callsigns, US/CA states (e.g. `IL`), or countries (e.g. `Japan`). Wanted alert plays a distinct chime (or custom audio file via Browse/Test/Reset; CQ-only by default). Matching decode rows are highlighted in red in Band Activity and RX Frequency.
 - **About** — version info, bundled how-to guide, and **Updates** (startup check toggle, **Check for updates**, release notes, and one-click verified installer download).

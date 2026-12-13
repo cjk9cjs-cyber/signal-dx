@@ -191,4 +191,7 @@ public sealed class StationSettings
 
     /// <summary>CQ hold template (e.g. CQ {mycall} {mygrid} or CQ DX {mycall} {mygrid}).</summary>
     public string CqTemplate { get; set; } = "CQ {mycall} {mygrid}";
+
+    /// <summary>Operator console chrome: Dark (default) or Light.</summary>
+    public string UiTheme { get; set; } = "Dark";
 }

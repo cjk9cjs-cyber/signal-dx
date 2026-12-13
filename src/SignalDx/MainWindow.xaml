@@ -9,15 +9,15 @@
         MinWidth="900" MinHeight="560"
         ResizeMode="CanResizeWithGrip"
         WindowStartupLocation="Manual"
-        Background="#0B1220">
+        Background="{DynamicResource BgBrush}">
   <Window.Resources>
     <BooleanToVisibilityConverter x:Key="BoolToVis"/>
     <conv:InverseBoolToVisibilityConverter x:Key="InvBoolToVis"/>
     <conv:BoolToBrushConverter x:Key="CqHighlight"
-                               TrueBrush="#33280A"
+                               TrueBrush="{DynamicResource CqRowBrush}"
                                FalseBrush="Transparent"/>
     <conv:BoolToBrushConverter x:Key="WantedHighlight"
-                               TrueBrush="#4A1212"
+                               TrueBrush="{DynamicResource WantedRowBrush}"
                                FalseBrush="Transparent"/>
     <conv:WorkingCallBrushConverter x:Key="WorkingCallBrushConverter"/>
     <conv:FlagImageConverter x:Key="FlagImage"/>
@@ -54,9 +54,9 @@
         </DataTrigger>
         <!-- Wanted call/state/country — red row + red text (with audio alert). Last so it wins over worked dimming. -->
         <DataTrigger Binding="{Binding IsWanted}" Value="True">
-          <Setter Property="Background" Value="#4A1212"/>
-          <Setter Property="Foreground" Value="#FF4545"/>
-          <Setter Property="BorderBrush" Value="#FF4545"/>
+          <Setter Property="Background" Value="{DynamicResource WantedRowBrush}"/>
+          <Setter Property="Foreground" Value="{DynamicResource WantedTextBrush}"/>
+          <Setter Property="BorderBrush" Value="{DynamicResource WantedTextBrush}"/>
           <Setter Property="BorderThickness" Value="0,0,0,1"/>
           <Setter Property="FontWeight" Value="SemiBold"/>
           <Setter Property="Opacity" Value="1"/>
@@ -84,7 +84,7 @@
       </Setter>
       <Style.Triggers>
         <Trigger Property="IsSelected" Value="True">
-          <Setter Property="Background" Value="#1A5270"/>
+          <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
         </Trigger>
       </Style.Triggers>
     </Style>
@@ -102,7 +102,7 @@
   <DockPanel>
     <!-- Brand / station -->
     <Border DockPanel.Dock="Top" Background="{StaticResource PanelBrush}"
-            BorderBrush="#1E2C44" BorderThickness="0,0,0,1" Padding="10,8">
+            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,8">
       <Grid>
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto"/>
@@ -146,9 +146,9 @@
             <Button Content="{Binding UpdateBadgeText}"
                     Command="{Binding InstallUpdateCommand}"
                     Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolToVis}}"
-                    Background="#1F5E38"
-                    BorderBrush="#3FB950"
-                    Foreground="#FFFFFF"
+                    Background="{DynamicResource UpdateButtonBrush}"
+                    BorderBrush="{DynamicResource UpdateBorderBrush}"
+                    Foreground="{DynamicResource WhiteTextBrush}"
                     FontWeight="SemiBold"
                     ToolTip="A newer version of Signal DX is available — click to download &amp; install"/>
             <Button Content="Settings" Command="{Binding OpenSettingsCommand}" Style="{StaticResource AccentButton}"/>
@@ -217,7 +217,7 @@
 
     <!-- Status -->
     <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}"
-            BorderBrush="#1E2C44" BorderThickness="0,1,0,0" Padding="10,6">
+            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6">
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="2*"/>
@@ -244,7 +244,7 @@
                 <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
                 <Style.Triggers>
                   <DataTrigger Binding="{Binding IsTransmitting}" Value="True">
-                    <Setter Property="Foreground" Value="#FF4545"/>
+                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
                   </DataTrigger>
                 </Style.Triggers>
               </Style>
@@ -265,7 +265,7 @@
 
       <!-- Ops row (second toolbar) -->
       <Border Grid.Row="0" Background="{StaticResource PanelBrush}"
-              BorderBrush="#1E2C44" BorderThickness="0,0,0,1" Padding="8">
+              BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="8">
         <DockPanel>
           <StackPanel Orientation="Horizontal">
             <Button Content="Monitor" Command="{Binding StartMonitorCommand}" Style="{StaticResource AccentButton}"/>
@@ -309,7 +309,7 @@
 
       <!-- WSPR-2 toolbar (below ops; shown only in WSPR2 mode) -->
       <Border Grid.Row="1" Background="{StaticResource PanelBrush}"
-              BorderBrush="#1E2C44" BorderThickness="0,0,0,1" Padding="8,6"
+              BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="8,6"
               Visibility="{Binding IsWsprMode, Converter={StaticResource BoolToVis}}">
         <WrapPanel VerticalAlignment="Center">
           <TextBlock Text="WSPR-2" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"
@@ -339,10 +339,10 @@
       </Border>
 
       <!-- Waterfall -->
-      <Border Grid.Row="2" Background="#05080F" BorderThickness="0" ClipToBounds="True">
-        <DockPanel Background="#05080F">
+      <Border Grid.Row="2" Background="{DynamicResource ChromeBrush}" BorderThickness="0" ClipToBounds="True">
+        <DockPanel Background="{DynamicResource ChromeBrush}">
           <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}"
-                  BorderBrush="#1E2C44" BorderThickness="0,1,0,0" Padding="8,4">
+                  BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="8,4">
             <WrapPanel VerticalAlignment="Center">
               <TextBlock Text="Start" Foreground="{StaticResource MutedBrush}" FontSize="11"
                          VerticalAlignment="Center" Margin="0,0,4,0"/>
@@ -416,7 +416,7 @@
           <Grid>
           <controls:WaterfallControl x:Name="Waterfall"/>
           <DockPanel Margin="8,6,8,30" IsHitTestVisible="False" LastChildFill="False">
-            <TextBlock DockPanel.Dock="Top" Foreground="#6F86A8" FontSize="11">
+            <TextBlock DockPanel.Dock="Top" Foreground="{DynamicResource ScaleMutedBrush}" FontSize="11">
               <TextBlock.Style>
                 <Style TargetType="TextBlock">
                   <Setter Property="Text" Value="WATERFALL — click a trace for Rx/Tx  ·  scale bar shows Hz"/>
@@ -431,7 +431,7 @@
                 </Style>
               </TextBlock.Style>
             </TextBlock>
-            <TextBlock DockPanel.Dock="Bottom" HorizontalAlignment="Right" Foreground="#6F86A8" FontSize="11">
+            <TextBlock DockPanel.Dock="Bottom" HorizontalAlignment="Right" Foreground="{DynamicResource ScaleMutedBrush}" FontSize="11">
               <TextBlock.Style>
                 <Style TargetType="TextBlock">
                   <Setter Property="Text" Value="L-click Rx(+Tx)  ·  R-click/Shift Tx  ·  cyan=Rx  orange=Tx"/>
@@ -450,7 +450,7 @@
 
       <GridSplitter Grid.Row="3" Height="4" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                     ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
-                    Background="#1E2C44" ShowsPreview="True"
+                    Background="{DynamicResource BorderBrush}" ShowsPreview="True"
                     ToolTip="Drag to resize waterfall / activity"/>
 
       <!-- Activity panes + macros -->
@@ -528,7 +528,7 @@
 
         <GridSplitter Grid.Column="1" Width="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                       ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
-                      Background="#1E2C44" ShowsPreview="True"
+                      Background="{DynamicResource BorderBrush}" ShowsPreview="True"
                       ToolTip="Drag to resize Band Activity / RX"/>
 
         <Border Grid.Column="2" Background="{StaticResource PanelBrush}" BorderThickness="0">
@@ -595,11 +595,11 @@
 
         <GridSplitter Grid.Column="3" Width="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                       ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
-                      Background="#1E2C44" ShowsPreview="True"
+                      Background="{DynamicResource BorderBrush}" ShowsPreview="True"
                       ToolTip="Drag to resize RX / macros"/>
 
         <Border Grid.Column="4" Background="{StaticResource PanelBrush}"
-                BorderBrush="#1E2C44" BorderThickness="1,0,0,0" Padding="8">
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0" Padding="8">
           <DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
               <TextBlock Text="TX MACROS" FontWeight="SemiBold"

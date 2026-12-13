@@ -148,8 +148,28 @@ public sealed class WaterfallControl : FrameworkElement
         RenderOptions.SetEdgeMode(this, EdgeMode.Aliased);
         ToolTip = "Left-click: set Rx (+ Tx if locked)\nRight-click / Shift+click: set Tx only\nDrag to slide anywhere (1 Hz)\nClick a callsign to select that station";
         SizeChanged += (_, _) => EnsureBitmapMatchesLayout();
-        Loaded += (_, _) => EnsureBitmapMatchesLayout();
+        Loaded += (_, _) =>
+        {
+            EnsureBitmapMatchesLayout();
+            ThemeService.Changed -= OnThemeChanged;
+            ThemeService.Changed += OnThemeChanged;
+        };
+        Unloaded += (_, _) => ThemeService.Changed -= OnThemeChanged;
     }
+
+    void OnThemeChanged() => InvalidateVisual();
+
+    static Color ThemeColor(string key, Color fallback) => ThemeService.ColorOf(key, fallback);
+
+    static SolidColorBrush ThemeBrush(string key, Color fallback) => new(ThemeColor(key, fallback));
+
+    static Color RxMarkerColor => ThemeService.IsLight
+        ? Color.FromRgb(0x0C, 0x6F, 0x8A)
+        : Color.FromRgb(0x3F, 0xC0, 0xE0);
+
+    static Color TxMarkerColor => ThemeService.IsLight
+        ? Color.FromRgb(0xB8, 0x4A, 0x16)
+        : Color.FromRgb(0xE0, 0x6C, 0x3F);
 
     static WriteableBitmap CreateBitmap(int w, int h) =>
         new(w, h, 96, 96, PixelFormats.Bgra32, null);
@@ -696,8 +716,8 @@ public sealed class WaterfallControl : FrameworkElement
         double w = ActualWidth;
         if (w <= 0 || _width < 2) return;
 
-        dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x08, 0x10, 0x1C)), null, new Rect(0, 0, w, plotH));
-        dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(0x2A, 0x3A, 0x55)), 1),
+        dc.DrawRectangle(ThemeBrush("PlotBgBrush", Color.FromRgb(0x08, 0x10, 0x1C)), null, new Rect(0, 0, w, plotH));
+        dc.DrawLine(new Pen(ThemeBrush("BorderBrush", Color.FromRgb(0x1E, 0x2C, 0x44)), 1),
             new Point(0, plotH - 0.5), new Point(w, plotH - 0.5));
 
         double span = MaxHz - MinHz;
@@ -754,11 +774,11 @@ public sealed class WaterfallControl : FrameworkElement
         dc.DrawGeometry(fill, null, geo);
         dc.DrawGeometry(null, linePen, lineGeo);
 
-        var rxPen = new Pen(new SolidColorBrush(Color.FromRgb(0x3F, 0xC0, 0xE0)), 1.4);
+        var rxPen = new Pen(new SolidColorBrush(RxMarkerColor), 1.4);
         dc.DrawLine(rxPen, new Point(HzToX(RxHz), 0), new Point(HzToX(RxHz), plotH));
         if (!LockTxToRx || Math.Abs(TxHz - RxHz) > 1)
         {
-            var txPen = new Pen(new SolidColorBrush(Color.FromRgb(0xE0, 0x6C, 0x3F)), 1.4);
+            var txPen = new Pen(new SolidColorBrush(TxMarkerColor), 1.4);
             dc.DrawLine(txPen, new Point(HzToX(TxHz), 0), new Point(HzToX(TxHz), plotH));
         }
 
@@ -774,7 +794,7 @@ public sealed class WaterfallControl : FrameworkElement
             FlowDirection.LeftToRight,
             new Typeface("Cascadia Mono"),
             10,
-            new SolidColorBrush(Color.FromRgb(0x6F, 0x86, 0xA8)),
+            ThemeBrush("ScaleMutedBrush", Color.FromRgb(0x6F, 0x86, 0xA8)),
             VisualTreeHelper.GetDpi(this).PixelsPerDip);
         dc.DrawText(ft, new Point(Math.Max(6, w - ft.Width - 8), 3));
     }
@@ -792,11 +812,13 @@ public sealed class WaterfallControl : FrameworkElement
         double span = MaxHz - MinHz;
         if (span <= 0 || ActualWidth <= 0) return;
 
-        DrawChannel(dc, RxHz, Color.FromArgb(55, 0x3F, 0xC0, 0xE0), Color.FromRgb(0x3F, 0xC0, 0xE0), "RX", wfH);
+        Color rx = RxMarkerColor;
+        Color tx = TxMarkerColor;
+        DrawChannel(dc, RxHz, Color.FromArgb(55, rx.R, rx.G, rx.B), rx, "RX", wfH);
         if (!LockTxToRx || Math.Abs(TxHz - RxHz) > 1)
-            DrawChannel(dc, TxHz, Color.FromArgb(45, 0xE0, 0x6C, 0x3F), Color.FromRgb(0xE0, 0x6C, 0x3F), "TX", wfH);
+            DrawChannel(dc, TxHz, Color.FromArgb(45, tx.R, tx.G, tx.B), tx, "TX", wfH);
         else
-            DrawCenterLine(dc, TxHz, new Pen(new SolidColorBrush(Color.FromRgb(0xE0, 0x6C, 0x3F)), 1.2), wfH);
+            DrawCenterLine(dc, TxHz, new Pen(new SolidColorBrush(tx), 1.2), wfH);
 
         if (_previewHz is int preview && (!_dragging || preview != RxHz))
         {
@@ -932,13 +954,14 @@ public sealed class WaterfallControl : FrameworkElement
         double h = ScaleBarHeight;
         if (h < 4 || ActualWidth <= 0) return;
 
-        dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x0A, 0x12, 0x20)), null,
+        dc.DrawRectangle(ThemeBrush("ScaleBgBrush", Color.FromRgb(0x0A, 0x12, 0x20)), null,
             new Rect(0, y0, ActualWidth, h));
-        dc.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(0x2A, 0x3A, 0x55)), 1),
+        dc.DrawLine(new Pen(ThemeBrush("BorderBrush", Color.FromRgb(0x1E, 0x2C, 0x44)), 1),
             new Point(0, y0), new Point(ActualWidth, y0));
 
-        var minorPen = new Pen(new SolidColorBrush(Color.FromArgb(140, 0x6F, 0x86, 0xA8)), 1);
-        var majorPen = new Pen(new SolidColorBrush(Color.FromRgb(0xC8, 0xD6, 0xE8)), 1.2);
+        Color muted = ThemeColor("ScaleMutedBrush", Color.FromRgb(0x6F, 0x86, 0xA8));
+        var minorPen = new Pen(new SolidColorBrush(Color.FromArgb(140, muted.R, muted.G, muted.B)), 1);
+        var majorPen = new Pen(ThemeBrush("ScaleTickBrush", Color.FromRgb(0xC8, 0xD6, 0xE8)), 1.2);
         double dip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
 
         // WSPR ~200 Hz span → 20 Hz minors / 100 Hz majors; FT8 keeps 100 / 500.
@@ -965,14 +988,14 @@ public sealed class WaterfallControl : FrameworkElement
                 FlowDirection.LeftToRight,
                 new Typeface("Cascadia Mono"),
                 11,
-                new SolidColorBrush(Color.FromRgb(0xE7, 0xEE, 0xF8)),
+                ThemeBrush("TextBrush", Color.FromRgb(0xE7, 0xEE, 0xF8)),
                 dip);
             double lx = Math.Clamp(x - ft.Width / 2, 2, Math.Max(2, ActualWidth - ft.Width - 2));
             dc.DrawText(ft, new Point(lx, y0 + 3));
         }
 
         double rxX = HzToX(RxHz);
-        var rxBrush = new SolidColorBrush(Color.FromRgb(0x3F, 0xC0, 0xE0));
+        var rxBrush = new SolidColorBrush(RxMarkerColor);
         var rxGeo = new StreamGeometry();
         using (var ctx = rxGeo.Open())
         {
@@ -986,7 +1009,7 @@ public sealed class WaterfallControl : FrameworkElement
         if (!LockTxToRx || Math.Abs(TxHz - RxHz) > 1)
         {
             double txX = HzToX(TxHz);
-            var txBrush = new SolidColorBrush(Color.FromRgb(0xE0, 0x6C, 0x3F));
+            var txBrush = new SolidColorBrush(TxMarkerColor);
             var txGeo = new StreamGeometry();
             using (var ctx = txGeo.Open())
             {
