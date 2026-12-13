@@ -14,10 +14,10 @@
     <BooleanToVisibilityConverter x:Key="BoolToVis"/>
     <conv:InverseBoolToVisibilityConverter x:Key="InvBoolToVis"/>
     <conv:BoolToBrushConverter x:Key="CqHighlight"
-                               TrueBrush="{DynamicResource CqRowBrush}"
+                               TrueBrush="{StaticResource CqRowBrush}"
                                FalseBrush="Transparent"/>
     <conv:BoolToBrushConverter x:Key="WantedHighlight"
-                               TrueBrush="{DynamicResource WantedRowBrush}"
+                               TrueBrush="{StaticResource WantedRowBrush}"
                                FalseBrush="Transparent"/>
     <conv:WorkingCallBrushConverter x:Key="WorkingCallBrushConverter"/>
     <conv:FlagImageConverter x:Key="FlagImage"/>
