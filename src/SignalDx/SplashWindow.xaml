@@ -8,8 +8,8 @@
         ShowInTaskbar="False"
         Topmost="True"
         WindowStartupLocation="CenterScreen"
-        Background="#0B1220"
-        BorderBrush="#2A3A55"
+        Background="{DynamicResource BgBrush}"
+        BorderBrush="{DynamicResource ComboHoverBorderBrush}"
         BorderThickness="1">
     <Grid Margin="28">
         <Grid.RowDefinitions>
@@ -29,23 +29,23 @@
             </Image>
             <TextBlock Text="SIGNAL DX"
                        FontSize="26" FontWeight="Bold"
-                       Foreground="#E7EEF8"
+                       Foreground="{DynamicResource TextBrush}"
                        HorizontalAlignment="Center"
                        Margin="0,14,0,0"/>
             <TextBlock Text="Digi Decoder"
                        FontSize="13"
-                       Foreground="#8FA3BF"
+                       Foreground="{DynamicResource MutedBrush}"
                        HorizontalAlignment="Center"/>
             <TextBlock x:Name="CreatorText"
                        FontSize="12"
-                       Foreground="#3FC0E0"
+                       Foreground="{DynamicResource AccentBrush}"
                        HorizontalAlignment="Center"
                        Margin="0,6,0,0"/>
         </StackPanel>
 
         <StackPanel Grid.Row="1">
-            <Border x:Name="BarTrack" Height="3" Background="#182338" ClipToBounds="True">
-                <Border x:Name="BarSweep" Width="0" HorizontalAlignment="Left" Background="#3FC0E0">
+            <Border x:Name="BarTrack" Height="3" Background="{DynamicResource PanelAltBrush}" ClipToBounds="True">
+                <Border x:Name="BarSweep" Width="0" HorizontalAlignment="Left" Background="{DynamicResource AccentBrush}">
                     <Border.RenderTransform>
                         <TranslateTransform x:Name="BarSweepOffset"/>
                     </Border.RenderTransform>
@@ -55,10 +55,10 @@
                 <TextBlock x:Name="VersionText"
                            DockPanel.Dock="Right"
                            FontSize="11"
-                           Foreground="#8FA3BF"/>
+                           Foreground="{DynamicResource MutedBrush}"/>
                 <TextBlock Text="Starting..."
                            FontSize="11"
-                           Foreground="#8FA3BF"/>
+                           Foreground="{DynamicResource MutedBrush}"/>
             </DockPanel>
         </StackPanel>
     </Grid>

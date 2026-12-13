@@ -9,8 +9,8 @@
         ResizeMode="CanResizeWithGrip"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
-        Background="{StaticResource BgBrush}"
-        Foreground="{StaticResource TextBrush}"
+        Background="{DynamicResource BgBrush}"
+        Foreground="{DynamicResource TextBrush}"
         FontFamily="Cascadia Mono, Consolas, Courier New"
         FontSize="13">
   <Window.Resources>
@@ -19,7 +19,7 @@
   <DockPanel Margin="12">
     <Border DockPanel.Dock="Bottom" Padding="0,10,0,0">
       <DockPanel>
-        <TextBlock Text="{Binding CatStatus}" Foreground="{StaticResource GoodBrush}"
+        <TextBlock Text="{Binding CatStatus}" Foreground="{DynamicResource GoodBrush}"
                    VerticalAlignment="Center" TextWrapping="Wrap"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
           <Button Content="Save" Command="{Binding SaveSettingsCommand}" Style="{StaticResource AccentButton}"
@@ -29,23 +29,23 @@
       </DockPanel>
     </Border>
 
-    <TabControl Background="{StaticResource BgBrush}" BorderBrush="{StaticResource BorderBrush}">
+    <TabControl Background="{DynamicResource BgBrush}" BorderBrush="{DynamicResource BorderBrush}">
       <TabControl.Resources>
         <Style TargetType="TabItem">
-          <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+          <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
           <Setter Property="Padding" Value="14,8"/>
           <Setter Property="Template">
             <Setter.Value>
               <ControlTemplate TargetType="TabItem">
-                <Border x:Name="TabBorder" Background="{StaticResource PanelBrush}"
-                        BorderBrush="{StaticResource BorderBrush}" BorderThickness="1,1,1,0"
+                <Border x:Name="TabBorder" Background="{DynamicResource PanelBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,1,1,0"
                         Margin="0,0,4,0" Padding="{TemplateBinding Padding}">
                   <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <ControlTemplate.Triggers>
                   <Trigger Property="IsSelected" Value="True">
-                    <Setter TargetName="TabBorder" Property="Background" Value="#1C2A44"/>
-                    <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+                    <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource TabSelectedBrush}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
                   </Trigger>
                 </ControlTemplate.Triggers>
               </ControlTemplate>
@@ -58,12 +58,12 @@
       <TabItem Header="Audio">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
           <StackPanel>
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" Padding="12">
               <StackPanel>
                 <DockPanel Margin="0,0,0,8">
                   <TextBlock Text="Sound devices" FontWeight="SemiBold"
-                             Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                             Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                   <Button DockPanel.Dock="Right" Content="Refresh" Command="{Binding RefreshAudioDevicesCommand}"
                           ToolTip="Rescan Windows capture and playback devices"/>
                 </DockPanel>
@@ -87,7 +87,7 @@
                             SelectedItem="{Binding SelectedOutputDevice, Mode=TwoWay}"
                             ToolTip="Audio back to the radio (same interface TX path). Saved as soon as you pick one."/>
                 </Grid>
-                <TextBlock Margin="0,10,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                <TextBlock Margin="0,10,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                            Text="Input is the radio audio into the PC. Output is the audio sent back to the radio. After you pick them, click Monitor on the main window and watch the RX level bar — aim for mid-scale."/>
               </StackPanel>
             </Border>
@@ -100,20 +100,20 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
           <StackPanel>
             <DockPanel Margin="0,0,0,12">
-              <TextBlock Text="RIG STATUS" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}"/>
+              <TextBlock Text="RIG STATUS" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"/>
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <TextBlock Text="{Binding RigFreqText}" FontSize="20" FontWeight="Bold"
-                           Foreground="{StaticResource AccentBrush}" Margin="0,0,16,0"/>
+                           Foreground="{DynamicResource AccentBrush}" Margin="0,0,16,0"/>
                 <TextBlock Text="{Binding RigModeText}" VerticalAlignment="Center" Margin="0,0,12,0"/>
                 <TextBlock Text="{Binding RigPttText}" VerticalAlignment="Center"
-                           Foreground="{StaticResource WarnBrush}" FontWeight="SemiBold"/>
+                           Foreground="{DynamicResource WarnBrush}" FontWeight="SemiBold"/>
               </StackPanel>
             </DockPanel>
 
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" Padding="12" Margin="0,0,0,12">
               <StackPanel>
-                <TextBlock Text="Connection" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
+                <TextBlock Text="Connection" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
                 <Grid>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="110"/>
@@ -150,7 +150,7 @@
                             SelectedIndex="{Binding SelectedHamlibModelIndex}"
                             IsEditable="False"/>
                   <TextBlock Grid.Row="2" Grid.Column="3" Margin="0,0,0,8"
-                             VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"
+                             VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"
                              Text="{Binding HamlibModelCountText}"/>
 
                   <Label Grid.Row="3" Grid.Column="0" Content="Device"/>
@@ -184,15 +184,15 @@
                   <Button DockPanel.Dock="Right" Content="Find" Command="{Binding FindRigctldCommand}" Margin="6,0,0,0"/>
                   <TextBox Text="{Binding HamlibRigctldPath, UpdateSourceTrigger=PropertyChanged}"/>
                 </DockPanel>
-                <TextBlock Margin="0,8,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                            Text="Tip: filter “Deluxe” or “HRD” to select Ham Radio Deluxe (virtual model 9999). Start HRD Rig Control first, then Connect — no rigctld needed."/>
               </StackPanel>
             </Border>
 
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" Padding="12" Margin="0,0,0,12">
               <StackPanel>
-                <TextBlock Text="Rig actions" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
+                <TextBlock Text="Rig actions" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
                 <WrapPanel>
                   <Label Content="Mode"/>
                   <ComboBox Width="100" ItemsSource="{Binding HamlibModes}" SelectedItem="{Binding HamlibMode}"/>
@@ -213,7 +213,7 @@
                   <Button Content="Connect" Command="{Binding ConnectCatCommand}" Style="{StaticResource AccentButton}" Margin="10,0,0,0"/>
                   <Button Content="Disconnect" Command="{Binding DisconnectCatCommand}"/>
                 </WrapPanel>
-                <TextBlock Text="{Binding RigInfoText}" Foreground="{StaticResource MutedBrush}"
+                <TextBlock Text="{Binding RigInfoText}" Foreground="{DynamicResource MutedBrush}"
                            Margin="0,10,0,0" TextWrapping="Wrap"/>
               </StackPanel>
             </Border>
@@ -225,11 +225,11 @@
       <TabItem Header="Logbooks">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
           <StackPanel>
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" Padding="12" Margin="0,0,0,12">
               <StackPanel>
                 <TextBlock Text="WSJT-X UDP (Log4OM, Logger32, HRD, …)" FontWeight="SemiBold"
-                           Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
+                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
                 <WrapPanel>
                   <CheckBox Content="Enable UDP logging" IsChecked="{Binding UdpLogEnabled}"/>
                   <Label Content="Host" Margin="16,0,0,0"/>
@@ -251,40 +251,40 @@
                   <Label Content="Companion port" Margin="16,0,0,0"/>
                   <TextBox Width="70" Text="{Binding UdpCompanionPort, UpdateSourceTrigger=PropertyChanged}"/>
                 </WrapPanel>
-                <TextBlock Margin="0,8,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                            Text="Sends Heartbeat, QSO Logged, and Logged ADIF packets compatible with WSJT-X/JTDX listeners. Status and Decode packets let companion apps follow the dial, mode, and decodes."/>
               </StackPanel>
             </Border>
 
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" Padding="12" Margin="0,0,0,12">
               <StackPanel>
-                <TextBlock Text="PSK Reporter" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
+                <TextBlock Text="PSK Reporter" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
                 <CheckBox Content="Enable PSK Reporter spotting" IsChecked="{Binding PskReporterEnabled}" Margin="0,0,0,6"/>
                 <WrapPanel Margin="0,0,0,6">
                   <Label Content="Antenna"/>
                   <TextBox Width="320" Text="{Binding PskReporterAntenna, UpdateSourceTrigger=PropertyChanged}"/>
                 </WrapPanel>
-                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                <TextBlock Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                            Text="Sends decoded FT8/FT4/WSPR spots (call, RF freq, SNR, mode) to report.pskreporter.info every ~2 minutes. WSPR2 is reported as mode WSPR. Requires your call and grid. The antenna description is shown with your reports on PSK Reporter."/>
               </StackPanel>
             </Border>
 
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" Padding="12" Margin="0,0,0,12">
               <StackPanel>
-                <TextBlock Text="WSPRnet" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
+                <TextBlock Text="WSPRnet" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
                 <CheckBox Content="Upload WSPR spots to wsprnet.org" IsChecked="{Binding WsprUploadSpots}" Margin="0,0,0,6"/>
-                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                <TextBlock Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                            Text="In WSPR2 mode, decoded spots are also posted to wsprnet.org (single-spot POST / batch MEPT). Independent of PSK Reporter — enable both to report to both. Requires your call and grid."/>
               </StackPanel>
             </Border>
 
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" Padding="12" Margin="0,0,0,12">
               <StackPanel>
-                <TextBlock Text="Output folder" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
-                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
+                <TextBlock Text="Output folder" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
+                <TextBlock Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
                            Text="Where exported QSOs (selected ADIF or TXT) and the full ADIF export are saved. Files get a timestamped name, so earlier exports are not overwritten."/>
                 <DockPanel>
                   <Label Content="Folder" DockPanel.Dock="Left"/>
@@ -297,10 +297,10 @@
               </StackPanel>
             </Border>
 
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" Padding="12" Margin="0,0,0,12">
               <StackPanel>
-                <TextBlock Text="ADIF file" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
+                <TextBlock Text="ADIF file" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
                 <CheckBox Content="Append each logged QSO to ADIF file" IsChecked="{Binding AdifAppendEnabled}" Margin="0,0,0,8"/>
                 <DockPanel>
                   <Label Content="Path" DockPanel.Dock="Left"/>
@@ -313,11 +313,11 @@
               </StackPanel>
             </Border>
 
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" Padding="12" Margin="0,0,0,12">
               <StackPanel>
-                <TextBlock Text="Export selected QSOs" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
-                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
+                <TextBlock Text="Export selected QSOs" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
+                <TextBlock Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
                            Text="Select one or more QSOs (Ctrl+click or Shift+click), then export only those as ADIF or plain text."/>
                 <ListBox x:Name="ExportQsoList" ItemsSource="{Binding Log}" SelectionMode="Extended" Height="180">
                   <ListBox.ItemTemplate>
@@ -341,32 +341,32 @@
               </StackPanel>
             </Border>
 
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" Padding="12" Margin="0,0,0,12">
               <StackPanel>
-                <TextBlock Text="Club Log" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
+                <TextBlock Text="Club Log" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
                 <CheckBox Content="Upload on Log QSO" IsChecked="{Binding ClubLogEnabled}" Margin="0,0,0,8"/>
                 <DockPanel>
                   <Label Content="API token" DockPanel.Dock="Left"/>
                   <PasswordBox helpers:PasswordBoxBinder.BindPassword="True"
                                helpers:PasswordBoxBinder.BoundPassword="{Binding ClubLogApiToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 </DockPanel>
-                <TextBlock Margin="0,8,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                            Text="Club Log no longer accepts email/password uploads. Sign in at clublog.org, open Settings → API, Create token, and paste the cl_… secret here. Use a normal token for real QSOs (test-mode tokens check the upload but store nothing)."/>
               </StackPanel>
             </Border>
 
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" Padding="12">
               <StackPanel>
-                <TextBlock Text="QRZ Logbook" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
+                <TextBlock Text="QRZ Logbook" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
                 <CheckBox Content="Upload on Log QSO" IsChecked="{Binding QrzEnabled}" Margin="0,0,0,8"/>
                 <DockPanel>
                   <Label Content="API key" DockPanel.Dock="Left"/>
                   <PasswordBox helpers:PasswordBoxBinder.BindPassword="True"
                                helpers:PasswordBoxBinder.BoundPassword="{Binding QrzApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 </DockPanel>
-                <TextBlock Text="QRZ call lookup" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}"
+                <TextBlock Text="QRZ call lookup" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"
                            Margin="0,16,0,8"/>
                 <CheckBox Content="Look up when selecting Band/RX activity" IsChecked="{Binding QrzLookupOnSelect}"
                           Margin="0,0,0,6"/>
@@ -386,15 +386,15 @@
                                helpers:PasswordBoxBinder.BindPassword="True"
                                helpers:PasswordBoxBinder.BoundPassword="{Binding QrzPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
-                <TextBlock Margin="0,8,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                            Text="QRZ.com login for XML callsign lookup. Full name/grid/country needs a QRZ Logbook Data subscription. Double-click an RX row or use the QRZ button to view the call on qrz.com."/>
               </StackPanel>
             </Border>
 
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" Padding="12" Margin="0,12,0,0">
               <StackPanel>
-                <TextBlock Text="LoTW (ARRL Logbook of the World)" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
+                <TextBlock Text="LoTW (ARRL Logbook of the World)" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
                 <CheckBox Content="Sign and upload on Log QSO" IsChecked="{Binding LotwEnabled}" Margin="0,0,0,8"/>
                 <DockPanel Margin="0,0,0,6">
                   <Label Content="TQSL path" Width="110" DockPanel.Dock="Left"/>
@@ -404,7 +404,7 @@
                   <Label Content="Station Location" Width="110" DockPanel.Dock="Left"/>
                   <TextBox Text="{Binding LotwStationLocation, UpdateSourceTrigger=PropertyChanged}"/>
                 </DockPanel>
-                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                <TextBlock Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                            Text="Needs TrustedQSL (tqsl.exe) with your callsign certificate installed. Station Location must match a location name in TQSL. Leave TQSL path blank to use the default install folder."/>
               </StackPanel>
             </Border>
@@ -416,13 +416,13 @@
       <TabItem Header="Decoder">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
           <StackPanel>
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" Padding="12" Margin="0,0,0,12">
               <StackPanel>
                 <TextBlock Text="FT8 / FT4 decode engine" FontWeight="SemiBold"
-                           Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
+                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
                 <TextBlock Text="{Binding DecoderStatusText}" Margin="0,0,0,10"
-                           Foreground="{StaticResource AccentBrush}"/>
+                           Foreground="{DynamicResource AccentBrush}"/>
                 <Grid>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="110"/>
@@ -447,7 +447,7 @@
                            Text="{Binding JtdxDecodeDepth, UpdateSourceTrigger=PropertyChanged}"
                            ToolTip="jtdxjt9 -d depth (1–3)"/>
                 </Grid>
-                <TextBlock Margin="0,10,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                <TextBlock Margin="0,10,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                            Text="The Windows installer ships jtdxjt9 under Tools\JTDX (plus WSJT ft8code and Hamlib). Find uses the bundled copy first, then any system install. Start Monitor so a full slot of audio is buffered. HRD is not bundled — pick Ham Radio Deluxe as CAT backend if you already run HRD Rig Control."/>
               </StackPanel>
             </Border>
@@ -459,17 +459,27 @@
       <TabItem Header="Display">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
           <StackPanel>
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" Padding="12">
               <StackPanel>
+                <TextBlock Text="Console colors" FontWeight="SemiBold"
+                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
+                <WrapPanel>
+                  <Label Content="Theme"/>
+                  <ComboBox Width="140" ItemsSource="{Binding UiThemes}"
+                            SelectedItem="{Binding SelectedUiTheme}"
+                            ToolTip="Dark is the original console. Light uses a pale chrome. The choice is saved and applies immediately."/>
+                </WrapPanel>
+                <TextBlock Margin="0,10,0,12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
+                           Text="Dark keeps the current look. Light uses pale panels and darker decode, TX/RX, and wanted-call colors so those highlights stay readable. The spectrogram palettes stay dark."/>
                 <TextBlock Text="Waterfall colors" FontWeight="SemiBold"
-                           Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
+                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
                 <WrapPanel>
                   <Label Content="Palette"/>
                   <ComboBox Width="140" ItemsSource="{Binding WaterfallPalettes}"
                             SelectedItem="{Binding SelectedWaterfallPalette}"/>
                 </WrapPanel>
-                <TextBlock Margin="0,10,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                <TextBlock Margin="0,10,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                            Text="Classic, Amber, Ice, Green, Magenta, Gray, Heat. New spectrum lines use the selected palette immediately; older waterfall history keeps prior colors until it scrolls off."/>
                 <CheckBox Content="Lock Tx = Rx when picking on waterfall"
                           IsChecked="{Binding LockTxToRx}" Margin="0,14,0,0"/>
@@ -497,11 +507,11 @@
       <TabItem Header="Wanted">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
           <StackPanel>
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" Padding="12" Margin="0,0,0,12">
               <StackPanel>
                 <TextBlock Text="Wanted alerts" FontWeight="SemiBold"
-                           Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
+                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
                 <CheckBox Content="Audio alert when a Wanted station is decoded"
                           IsChecked="{Binding WantedAlertEnabled}" Margin="0,0,0,6"/>
                 <CheckBox Content="CQ only (alert when they call out, not every decode)"
@@ -515,16 +525,16 @@
                   <TextBox Text="{Binding WantedAlertSoundPath, UpdateSourceTrigger=PropertyChanged}"
                            ToolTip="Choose a .wav / .mp3 file, or leave blank for the built-in wanted-alert.wav (distinct 3-note chime)"/>
                 </DockPanel>
-                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                <TextBlock Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                            Text="Matches the transmitting station’s call, US/CA state, or country. Plays an audio alert and highlights the row in red in Band Activity / RX Frequency."/>
               </StackPanel>
             </Border>
 
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" Padding="12">
               <DockPanel>
                 <TextBlock DockPanel.Dock="Top" Text="Wanted list" FontWeight="SemiBold"
-                           Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
+                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                   <ComboBox Width="100" ItemsSource="{Binding WantedKindChoices}"
                             SelectedIndex="{Binding SelectedWantedKindIndex}"
@@ -537,10 +547,10 @@
                            ToolTip="Examples: K1ABC · IL · AU (Australia) · AT (Austria) · Japan"/>
                 </DockPanel>
                 <TextBlock DockPanel.Dock="Bottom" Margin="0,8,0,0"
-                           Foreground="{StaticResource MutedBrush}" FontSize="11"
+                           Foreground="{DynamicResource MutedBrush}" FontSize="11"
                            Text="{Binding WantedFilePath, StringFormat=Saved to {0}}"/>
                 <ListBox ItemsSource="{Binding WantedItems}" MinHeight="220"
-                         Background="#0E1626" BorderBrush="{StaticResource BorderBrush}"
+                         Background="{DynamicResource FieldBrush}" BorderBrush="{DynamicResource BorderBrush}"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                   <ListBox.ItemTemplate>
                     <DataTemplate>
@@ -550,7 +560,7 @@
                                 CommandParameter="{Binding}"
                                 Padding="8,2" Margin="8,0,0,0"/>
                         <TextBlock Text="{Binding Display}" VerticalAlignment="Center"
-                                   Foreground="{StaticResource TextBrush}"/>
+                                   Foreground="{DynamicResource TextBrush}"/>
                       </DockPanel>
                     </DataTemplate>
                   </ListBox.ItemTemplate>
@@ -564,12 +574,12 @@
       <!-- Blocked -->
       <TabItem Header="Blocked">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
-          <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+          <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                   BorderThickness="1" Padding="12">
             <DockPanel>
               <TextBlock DockPanel.Dock="Top" Text="Blocked callsigns" FontWeight="SemiBold"
-                         Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
-              <TextBlock DockPanel.Dock="Top" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,10"
+                         Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
+              <TextBlock DockPanel.Dock="Top" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,10"
                          Text="Decodes from blocked stations are hidden from Band Activity and RX Frequency, and never trigger alerts or auto-replies. You can also right-click any row in Band Activity / RX Frequency and choose Block."/>
               <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                 <Button DockPanel.Dock="Right" Content="Block" Command="{Binding AddBlockedCommand}"
@@ -578,7 +588,7 @@
                          ToolTip="Exact call (K1ABC, also blocks K1ABC/P) or wildcard: K1* blocks every call starting with K1 · *XYZ blocks calls ending in XYZ"/>
               </DockPanel>
               <ListBox ItemsSource="{Binding BlockedItems}" MinHeight="220"
-                       Background="#0E1626" BorderBrush="{StaticResource BorderBrush}"
+                       Background="{DynamicResource FieldBrush}" BorderBrush="{DynamicResource BorderBrush}"
                        ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemTemplate>
                   <DataTemplate>
@@ -588,7 +598,7 @@
                               CommandParameter="{Binding}"
                               Padding="8,2" Margin="8,0,0,0"/>
                       <TextBlock Text="{Binding}" VerticalAlignment="Center"
-                                 Foreground="{StaticResource TextBrush}"/>
+                                 Foreground="{DynamicResource TextBrush}"/>
                     </DockPanel>
                   </DataTemplate>
                 </ListBox.ItemTemplate>
@@ -602,12 +612,12 @@
       <TabItem Header="Backup">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
           <StackPanel>
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" Padding="12" Margin="0,0,0,12">
               <StackPanel>
                 <TextBlock Text="Back up and restore" FontWeight="SemiBold"
-                           Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
-                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,10"
+                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
+                <TextBlock Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,10"
                            Text="Save your settings, QSO log, ADIF log, Wanted list and worked calls to one zip file. After a clean reinstall, restore that zip to get everything back."/>
                 <StackPanel Orientation="Horizontal">
                   <Button Content="Back up…" Command="{Binding BackupSettingsCommand}"
@@ -617,22 +627,22 @@
                           ToolTip="Pick a backup zip. Signal DX restarts to apply it."/>
                 </StackPanel>
                 <TextBlock Text="{Binding BackupStatusText}" Margin="0,10,0,0" TextWrapping="Wrap"
-                           Foreground="{StaticResource GoodBrush}"/>
+                           Foreground="{DynamicResource GoodBrush}"/>
               </StackPanel>
             </Border>
 
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" Padding="12">
               <StackPanel>
                 <TextBlock Text="What is included" FontWeight="SemiBold"
-                           Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
-                <TextBlock Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
+                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
+                <TextBlock Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
                            Text="All settings (station, audio devices, CAT, decoder, display, macros, alerts), QSO log, ADIF log, Wanted list, worked calls."/>
-                <TextBlock Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
+                <TextBlock Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
                            Text="The backup includes your QRZ and Club Log API tokens in plain text. Keep the zip somewhere private."/>
-                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
+                <TextBlock Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
                            Text="Not included: custom alert sound files (only their paths are saved) and the bundled JTDX / Hamlib tools, which the installer provides."/>
-                <TextBlock Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap"
+                <TextBlock Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap"
                            Text="{Binding BackupDataFolder, StringFormat=Live data folder: {0}}"/>
               </StackPanel>
             </Border>
@@ -643,7 +653,7 @@
       <!-- About -->
       <TabItem Header="About">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
-          <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+          <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                   BorderThickness="1" Padding="20">
             <StackPanel>
               <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
@@ -659,9 +669,9 @@
                 </Image>
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Text="{Binding AboutProductName}" FontSize="22" FontWeight="Bold"
-                             Foreground="{StaticResource AccentBrush}"/>
+                             Foreground="{DynamicResource AccentBrush}"/>
                   <TextBlock Text="{Binding AboutTagline}" FontSize="12"
-                             Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                             Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                              Margin="0,4,0,0" MaxWidth="480"/>
                 </StackPanel>
               </StackPanel>
@@ -682,53 +692,53 @@
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Creator"
-                           Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"/>
+                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
                 <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding AboutCreator}"
                            FontWeight="SemiBold" Margin="0,0,0,10"/>
 
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Call sign"
-                           Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"/>
+                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
                 <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding AboutCreatorCall}"
                            FontWeight="SemiBold" Margin="0,0,0,10"/>
 
                 <TextBlock Grid.Row="2" Grid.Column="0" Text="Email"
-                           Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"/>
+                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
                 <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding AboutCreatorEmail}"
                            FontWeight="SemiBold" Margin="0,0,0,10"/>
 
                 <TextBlock Grid.Row="3" Grid.Column="0" Text="Website"
-                           Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"/>
+                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
                 <TextBlock Grid.Row="3" Grid.Column="1" Margin="0,0,0,10">
                   <Hyperlink Command="{Binding OpenCreatorWebsiteCommand}"
-                             Foreground="{StaticResource AccentBrush}">
+                             Foreground="{DynamicResource AccentBrush}">
                     <Run Text="{Binding AboutCreatorWebsite, Mode=OneWay}"/>
                   </Hyperlink>
                 </TextBlock>
 
                 <TextBlock Grid.Row="4" Grid.Column="0" Text="Version"
-                           Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"/>
+                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
                 <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding AboutVersion}"
                            FontWeight="SemiBold" Margin="0,0,0,10"/>
 
                 <TextBlock Grid.Row="5" Grid.Column="0" Text="Version date"
-                           Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"/>
+                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
                 <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding AboutVersionDate}"
                            FontWeight="SemiBold" Margin="0,0,0,10"/>
 
                 <TextBlock Grid.Row="6" Grid.Column="0" Text="Date created"
-                           Foreground="{StaticResource MutedBrush}"/>
+                           Foreground="{DynamicResource MutedBrush}"/>
                 <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding AboutDateCreated}"
                            FontWeight="SemiBold"/>
               </Grid>
 
               <TextBlock Margin="0,18,0,8" FontWeight="SemiBold"
-                         Foreground="{StaticResource AccentBrush}"
+                         Foreground="{DynamicResource AccentBrush}"
                          Text="Updates"/>
               <CheckBox Content="Check for updates automatically on startup"
                         IsChecked="{Binding CheckForUpdatesOnStartup}"
                         Margin="0,0,0,8"/>
               <TextBlock Text="{Binding UpdateStatusText}"
-                         Foreground="{StaticResource GoodBrush}"
+                         Foreground="{DynamicResource GoodBrush}"
                          TextWrapping="Wrap"
                          Margin="0,0,0,8"/>
               <ProgressBar Height="8"
@@ -754,19 +764,19 @@
                         ToolTip="Open this release on GitHub"/>
               </WrapPanel>
               <Border Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolToVis}}"
-                      Background="{StaticResource BgBrush}"
-                      BorderBrush="{StaticResource BorderBrush}"
+                      Background="{DynamicResource BgBrush}"
+                      BorderBrush="{DynamicResource BorderBrush}"
                       BorderThickness="1"
                       Padding="10"
                       Margin="0,4,0,8">
                 <TextBlock Text="{Binding UpdateReleaseNotes}"
-                           Foreground="{StaticResource TextBrush}"
+                           Foreground="{DynamicResource TextBrush}"
                            TextWrapping="Wrap"
                            FontSize="12"/>
               </Border>
 
               <TextBlock Margin="0,18,0,8" FontWeight="SemiBold"
-                         Foreground="{StaticResource AccentBrush}"
+                         Foreground="{DynamicResource AccentBrush}"
                          Text="Documentation"/>
               <WrapPanel Margin="0,0,0,4">
                 <Button Content="Open how-to guide"
@@ -787,13 +797,13 @@
                         Margin="0,0,0,8"
                         ToolTip="GitHub Releases (installer + how-to PDF)"/>
               </WrapPanel>
-              <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
+              <TextBlock Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
                          Text="The how-to covers first-time setup (audio, decoder, CAT, logging) and product features. A PDF is also available from Releases."/>
 
               <TextBlock Margin="0,10,0,6" FontWeight="SemiBold"
-                         Foreground="{StaticResource AccentBrush}"
+                         Foreground="{DynamicResource AccentBrush}"
                          Text="Acknowledgments"/>
-              <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+              <TextBlock Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                          Text="{Binding AboutAcknowledgments}"/>
             </StackPanel>
           </Border>

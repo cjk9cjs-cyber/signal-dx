@@ -8,14 +8,14 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
         ShowInTaskbar="False"
-        Background="{StaticResource BgBrush}"
-        Foreground="{StaticResource TextBrush}"
+        Background="{DynamicResource BgBrush}"
+        Foreground="{DynamicResource TextBrush}"
         FontFamily="Cascadia Mono, Consolas, Courier New"
         FontSize="13">
   <DockPanel Margin="14">
     <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
       <TextBlock DockPanel.Dock="Left" Text="QSO complete — review and log"
-                 Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                 Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
         <Button Content="Log QSO" Click="Log_Click" Style="{StaticResource AccentButton}"
                 IsDefault="True" MinWidth="100"/>
@@ -23,7 +23,7 @@
       </StackPanel>
     </DockPanel>
 
-    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+    <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
             BorderThickness="1" Padding="14">
       <Grid>
         <Grid.ColumnDefinitions>
@@ -71,12 +71,12 @@
         <Label Grid.Row="3" Grid.Column="2" Content="End UTC"/>
         <TextBlock Grid.Row="3" Grid.Column="3" Margin="0,0,0,8" VerticalAlignment="Center"
                    Text="{Binding UtcEnd, StringFormat=yyyy-MM-dd HH:mm:ss}"
-                   Foreground="{StaticResource AccentBrush}"/>
+                   Foreground="{DynamicResource AccentBrush}"/>
 
         <Label Grid.Row="4" Grid.Column="0" Content="Start UTC"/>
         <TextBlock Grid.Row="4" Grid.Column="1" Margin="0,0,10,8" VerticalAlignment="Center"
                    Text="{Binding UtcStart, StringFormat=yyyy-MM-dd HH:mm:ss}"
-                   Foreground="{StaticResource MutedBrush}"/>
+                   Foreground="{DynamicResource MutedBrush}"/>
 
         <Label Grid.Row="5" Grid.Column="0" Content="Sent"/>
         <TextBox Grid.Row="5" Grid.Column="1" Margin="0,0,10,8"
@@ -92,7 +92,7 @@
                  Text="{Binding Comment, UpdateSourceTrigger=PropertyChanged}"/>
 
         <TextBlock Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="4"
-                   Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                   Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                    Text="Edit any fields, then Log QSO to write the local log and external logbooks. Skip discards this QSO."/>
       </Grid>
     </Border>
