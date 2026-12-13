@@ -5,7 +5,10 @@ using SignalDx.Services;
 namespace SignalDx;
 
 /// <summary>
-/// Applies Dark (default) or Light chrome by mutating the shared application brushes.
+/// Applies Dark (default) or Light chrome.
+/// WPF freezes the brushes loaded from App.xaml, so a theme change replaces each
+/// frozen brush. DynamicResource consumers pick up the replacement. Unfrozen
+/// brushes are recolored in place so existing bindings keep updating.
 /// Decode highlight colors stay distinct in both themes.
 /// </summary>
 static class ThemeService
@@ -36,6 +39,7 @@ static class ThemeService
         ["HoverBrush"] = Rgb(0x14, 0x34, 0x47),
         ["SelectedBrush"] = Rgb(0x1A, 0x52, 0x70),
         ["WhiteTextBrush"] = Rgb(0xFF, 0xFF, 0xFF),
+        ["HoverTextBrush"] = Rgb(0xE7, 0xEE, 0xF8),
         ["ButtonBrush"] = Rgb(0x1C, 0x2A, 0x44),
         ["ButtonHoverBrush"] = Rgb(0x27, 0x40, 0x66),
         ["TabSelectedBrush"] = Rgb(0x1C, 0x2A, 0x44),
@@ -70,8 +74,8 @@ static class ThemeService
         ["PanelBrush"] = Rgb(0xFF, 0xFF, 0xFF),
         ["PanelAltBrush"] = Rgb(0xEE, 0xF3, 0xF8),
         ["BorderBrush"] = Rgb(0xC3, 0xCE, 0xDC),
-        ["TextBrush"] = Rgb(0x1B, 0x24, 0x30),
-        ["MutedBrush"] = Rgb(0x4E, 0x5E, 0x72),
+        ["TextBrush"] = Rgb(0x11, 0x11, 0x11),
+        ["MutedBrush"] = Rgb(0x3A, 0x47, 0x58),
         ["AccentBrush"] = Rgb(0x0C, 0x6F, 0x8A),
         ["WarnBrush"] = Rgb(0xB8, 0x4A, 0x16),
         ["CqBrush"] = Rgb(0x8A, 0x68, 0x00),
@@ -83,6 +87,7 @@ static class ThemeService
         ["HoverBrush"] = Rgb(0xD6, 0xE7, 0xF0),
         ["SelectedBrush"] = Rgb(0x1F, 0x6F, 0x8B),
         ["WhiteTextBrush"] = Rgb(0xFF, 0xFF, 0xFF),
+        ["HoverTextBrush"] = Rgb(0x11, 0x11, 0x11),
         ["ButtonBrush"] = Rgb(0xE4, 0xEB, 0xF3),
         ["ButtonHoverBrush"] = Rgb(0xD2, 0xDD, 0xE9),
         ["TabSelectedBrush"] = Rgb(0xD6, 0xE4, 0xF0),
@@ -139,15 +144,9 @@ static class ThemeService
             if (app.Resources[key] is SolidColorBrush brush)
             {
                 if (brush.IsFrozen)
-                {
-                    var clone = brush.Clone();
-                    clone.Color = color;
-                    app.Resources[key] = clone;
-                }
+                    app.Resources[key] = new SolidColorBrush(color);
                 else
-                {
                     brush.Color = color;
-                }
             }
             else
             {

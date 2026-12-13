@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using SignalDx.Converters;
 using SignalDx.Models;
 using SignalDx.ViewModels;
 
@@ -60,6 +61,13 @@ public partial class MainWindow : Window
     {
         Dispatcher.BeginInvoke(() =>
         {
+            if (Resources["CqHighlight"] is BoolToBrushConverter cq
+                && Application.Current?.Resources["CqRowBrush"] is System.Windows.Media.Brush cqBrush)
+                cq.TrueBrush = cqBrush;
+            if (Resources["WantedHighlight"] is BoolToBrushConverter wanted
+                && Application.Current?.Resources["WantedRowBrush"] is System.Windows.Media.Brush wantedBrush)
+                wanted.TrueBrush = wantedBrush;
+
             Waterfall.InvalidateVisual();
             BandActivityGrid.Items.Refresh();
             RxActivityGrid.Items.Refresh();

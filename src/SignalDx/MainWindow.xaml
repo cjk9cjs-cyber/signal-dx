@@ -85,6 +85,7 @@
       <Style.Triggers>
         <Trigger Property="IsSelected" Value="True">
           <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
+          <Setter Property="Foreground" Value="{DynamicResource WhiteTextBrush}"/>
         </Trigger>
       </Style.Triggers>
     </Style>
@@ -101,7 +102,7 @@
 
   <DockPanel>
     <!-- Brand / station -->
-    <Border DockPanel.Dock="Top" Background="{StaticResource PanelBrush}"
+    <Border DockPanel.Dock="Top" Background="{DynamicResource PanelBrush}"
             BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,8">
       <Grid>
         <Grid.RowDefinitions>
@@ -123,24 +124,24 @@
             </Image>
             <StackPanel VerticalAlignment="Center">
               <TextBlock Text="SIGNAL DX" FontSize="22" FontWeight="Bold"
-                         Foreground="{StaticResource AccentBrush}"/>
+                         Foreground="{DynamicResource AccentBrush}"/>
               <TextBlock Text="Digi Decoder" FontSize="12" FontWeight="SemiBold"
-                         Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,-2,0,0"/>
+                         Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" Margin="0,-2,0,0"/>
             </StackPanel>
           </StackPanel>
           <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
             <StackPanel Margin="0,0,18,0" VerticalAlignment="Center">
               <TextBlock Text="{Binding UtcClockText}" FontSize="26" FontWeight="Bold"
-                         Foreground="{StaticResource CqBrush}" HorizontalAlignment="Right"
+                         Foreground="{DynamicResource CqBrush}" HorizontalAlignment="Right"
                          ToolTip="UTC clock"/>
-              <TextBlock Text="UTC" FontSize="11" Foreground="{StaticResource MutedBrush}"
+              <TextBlock Text="UTC" FontSize="11" Foreground="{DynamicResource MutedBrush}"
                          HorizontalAlignment="Right" Margin="0,-2,0,0"/>
             </StackPanel>
             <StackPanel Margin="0,0,16,0" VerticalAlignment="Center" MinWidth="160">
               <TextBlock Text="{Binding CurrentFreqText}" FontSize="16" FontWeight="SemiBold"
-                         Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Right"
+                         Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Right"
                          ToolTip="RF = dial + audio offset (Hz)"/>
-              <TextBlock Text="FREQ" FontSize="11" Foreground="{StaticResource MutedBrush}"
+              <TextBlock Text="FREQ" FontSize="11" Foreground="{DynamicResource MutedBrush}"
                          HorizontalAlignment="Right" Margin="0,-2,0,0"/>
             </StackPanel>
             <Button Content="{Binding UpdateBadgeText}"
@@ -171,27 +172,27 @@
                      ToolTip="Dial in MHz — type a frequency and press Enter to tune the radio (CAT)"/>
             <Label Content="MHz" Margin="2,0,0,0"/>
             <Label Content="{Binding TxDriveLabel}" Margin="12,0,4,0" MinWidth="88"
-                   Foreground="{StaticResource WarnBrush}"/>
+                   Foreground="{DynamicResource WarnBrush}"/>
             <Slider Width="160" Minimum="0" Maximum="100" TickFrequency="1"
                     IsMoveToPointEnabled="True" IsSnapToTickEnabled="False"
                     VerticalAlignment="Center" MinHeight="22"
                     Value="{Binding TxDrivePercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     ToolTip="PC TX audio level (0–100%). A direct Hamlib radio does not get a mic-gain change. HRD is unchanged."/>
             <TextBlock Text="{Binding AlcText}" Margin="10,0,0,0" VerticalAlignment="Center"
-                       Foreground="{StaticResource WarnBrush}" MinWidth="72"
+                       Foreground="{DynamicResource WarnBrush}" MinWidth="72"
                        ToolTip="Radio ALC when CAT reports it; shows DRV% from the Drive slider while transmitting"/>
             <ProgressBar Width="80" Height="12" Minimum="0" Maximum="1" Value="{Binding AlcLevel}"
                          VerticalAlignment="Center" Margin="6,0,0,0"
                          ToolTip="ALC from radio (CAT) or TX Drive while transmitting"/>
             <TextBlock Text="{Binding RfPowerText}" Margin="10,0,0,0" VerticalAlignment="Center"
-                       Foreground="{StaticResource MutedBrush}" MinWidth="64"/>
+                       Foreground="{DynamicResource MutedBrush}" MinWidth="64"/>
           </WrapPanel>
         </DockPanel>
         <WrapPanel Grid.Row="1" Margin="0,8,0,0">
           <Label Content="DX"/>
           <TextBox Width="100" Text="{Binding DxCall, UpdateSourceTrigger=PropertyChanged}"
                    CharacterCasing="Upper"
-                   Foreground="{StaticResource WorkingCallBrush}" CaretBrush="{StaticResource WorkingCallBrush}"
+                   Foreground="{DynamicResource WorkingCallBrush}" CaretBrush="{DynamicResource WorkingCallBrush}"
                    ToolTip="Type a callsign for macros, or pick from Band/RX. Click Apply in TX MACROS to load it."/>
           <Label Content="Grid" Margin="8,0,0,0"/>
           <TextBox Width="60" Text="{Binding DxGrid, UpdateSourceTrigger=PropertyChanged}"
@@ -201,10 +202,10 @@
           <Button Content="QRZ" Command="{Binding LookupQrzCommand}" Margin="8,0,0,0"
                   ToolTip="Open DX call on qrz.com in your browser"/>
           <TextBlock Text="{Binding QrzInfoText}" Margin="10,0,0,0" VerticalAlignment="Center"
-                     Foreground="{StaticResource GoodBrush}" TextTrimming="CharacterEllipsis"
+                     Foreground="{DynamicResource GoodBrush}" TextTrimming="CharacterEllipsis"
                      MaxWidth="420" ToolTip="{Binding QrzInfoText}"/>
           <Label Content="Phase" Margin="12,0,0,0"/>
-          <TextBlock Text="{Binding PhaseLabel}" Foreground="{StaticResource CqBrush}"
+          <TextBlock Text="{Binding PhaseLabel}" Foreground="{DynamicResource CqBrush}"
                      VerticalAlignment="Center" Width="110"/>
           <ComboBox Width="200" Margin="12,0,0,0" ItemsSource="{Binding BandPresets}"
                     SelectedIndex="{Binding SelectedBandPresetIndex}"
@@ -216,7 +217,7 @@
     </Border>
 
     <!-- Status -->
-    <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}"
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource PanelBrush}"
             BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="10,6">
       <Grid>
         <Grid.ColumnDefinitions>
@@ -224,24 +225,24 @@
           <ColumnDefinition Width="*"/>
           <ColumnDefinition Width="220"/>
         </Grid.ColumnDefinitions>
-        <TextBlock Text="{Binding Status}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+        <TextBlock Text="{Binding Status}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-          <TextBlock Text="{Binding CatStatus}" Foreground="{StaticResource GoodBrush}" Margin="0,0,14,0"/>
-          <TextBlock Text="{Binding RigFreqText}" Foreground="{StaticResource AccentBrush}" Margin="0,0,10,0"/>
-          <TextBlock Text="{Binding RigPttText}" Foreground="{StaticResource WarnBrush}"/>
+          <TextBlock Text="{Binding CatStatus}" Foreground="{DynamicResource GoodBrush}" Margin="0,0,14,0"/>
+          <TextBlock Text="{Binding RigFreqText}" Foreground="{DynamicResource AccentBrush}" Margin="0,0,10,0"/>
+          <TextBlock Text="{Binding RigPttText}" Foreground="{DynamicResource WarnBrush}"/>
         </StackPanel>
         <StackPanel Grid.Column="2">
           <DockPanel Margin="0,0,0,4">
             <TextBlock Text="{Binding UtcClockText}" DockPanel.Dock="Left"
-                       Foreground="{StaticResource CqBrush}" FontWeight="SemiBold" Margin="0,0,10,0"/>
+                       Foreground="{DynamicResource CqBrush}" FontWeight="SemiBold" Margin="0,0,10,0"/>
             <TextBlock Text="{Binding SlotLabel}" HorizontalAlignment="Right"
-                       Foreground="{StaticResource MutedBrush}"/>
+                       Foreground="{DynamicResource MutedBrush}"/>
           </DockPanel>
           <ProgressBar Value="{Binding SlotProgress}" Maximum="1"
                        ToolTip="FT8/FT4/WSPR slot progress (red while transmitting)">
             <ProgressBar.Style>
               <Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
-                <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
                 <Style.Triggers>
                   <DataTrigger Binding="{Binding IsTransmitting}" Value="True">
                     <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
@@ -264,7 +265,7 @@
       </Grid.RowDefinitions>
 
       <!-- Ops row (second toolbar) -->
-      <Border Grid.Row="0" Background="{StaticResource PanelBrush}"
+      <Border Grid.Row="0" Background="{DynamicResource PanelBrush}"
               BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="8">
         <DockPanel>
           <StackPanel Orientation="Horizontal">
@@ -308,11 +309,11 @@
       </Border>
 
       <!-- WSPR-2 toolbar (below ops; shown only in WSPR2 mode) -->
-      <Border Grid.Row="1" Background="{StaticResource PanelBrush}"
+      <Border Grid.Row="1" Background="{DynamicResource PanelBrush}"
               BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="8,6"
               Visibility="{Binding IsWsprMode, Converter={StaticResource BoolToVis}}">
         <WrapPanel VerticalAlignment="Center">
-          <TextBlock Text="WSPR-2" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"
+          <TextBlock Text="WSPR-2" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"
                      VerticalAlignment="Center" Margin="0,0,12,0"/>
           <Button Content="Tx next" Command="{Binding WsprTxNextCommand}" Style="{StaticResource TxButton}"
                   ToolTip="Force a WSPR transmission on the next 2-minute slot (JTDX/WSJT-X Tx next)"/>
@@ -331,9 +332,9 @@
           <CheckBox Content="Upload spots" IsChecked="{Binding WsprUploadSpots}" Margin="14,4,0,0"
                     ToolTip="Upload decoded WSPR spots to wsprnet.org"/>
           <TextBlock Text="{Binding WsprScheduleText}" Margin="14,4,0,0" VerticalAlignment="Center"
-                     Foreground="{StaticResource CqBrush}" MinWidth="160"/>
+                     Foreground="{DynamicResource CqBrush}" MinWidth="160"/>
           <TextBlock Text="{Binding FreeText}" Margin="14,4,0,0" VerticalAlignment="Center"
-                     Foreground="{StaticResource MutedBrush}"
+                     Foreground="{DynamicResource MutedBrush}"
                      ToolTip="Beacon message (call grid dBm)"/>
         </WrapPanel>
       </Border>
@@ -341,21 +342,21 @@
       <!-- Waterfall -->
       <Border Grid.Row="2" Background="{DynamicResource ChromeBrush}" BorderThickness="0" ClipToBounds="True">
         <DockPanel Background="{DynamicResource ChromeBrush}">
-          <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}"
+          <Border DockPanel.Dock="Bottom" Background="{DynamicResource PanelBrush}"
                   BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="8,4">
             <WrapPanel VerticalAlignment="Center">
-              <TextBlock Text="Start" Foreground="{StaticResource MutedBrush}" FontSize="11"
+              <TextBlock Text="Start" Foreground="{DynamicResource MutedBrush}" FontSize="11"
                          VerticalAlignment="Center" Margin="0,0,4,0"/>
               <TextBox Width="60" Margin="0,0,14,0" VerticalAlignment="Center"
                        Text="{Binding WaterfallStartHz, UpdateSourceTrigger=LostFocus}"
                        ToolTip="Left edge of the waterfall, in Hz (WSJT-X Start)."/>
-              <TextBlock Text="Bins/Pixel" Foreground="{StaticResource MutedBrush}" FontSize="11"
+              <TextBlock Text="Bins/Pixel" Foreground="{DynamicResource MutedBrush}" FontSize="11"
                          VerticalAlignment="Center" Margin="0,0,4,0"/>
               <ComboBox Width="56" Margin="0,0,14,0" VerticalAlignment="Center"
                         ItemsSource="{Binding WaterfallBinsChoices}"
                         SelectedItem="{Binding WaterfallBinsPerPixel}"
                         ToolTip="How many Hz the waterfall shows. FT8/FT4: 750 Hz per step (4 = 3000 Hz, e.g. Start 100 shows 100–3100; 6 = 4500 Hz). WSPR is limited to its 200 Hz passband (WSJT-X Bins/Pixel)."/>
-              <TextBlock Text="N Avg" Foreground="{StaticResource MutedBrush}" FontSize="11"
+              <TextBlock Text="N Avg" Foreground="{DynamicResource MutedBrush}" FontSize="11"
                          VerticalAlignment="Center" Margin="0,0,4,0"/>
               <ComboBox Width="56" Margin="0,0,14,0" VerticalAlignment="Center"
                         ItemsSource="{Binding WaterfallAvgChoices}"
@@ -364,7 +365,7 @@
               <CheckBox Content="Flatten" IsChecked="{Binding WaterfallFlatten}" Margin="0,0,14,0"
                         VerticalAlignment="Center"
                         ToolTip="Subtract a wide baseline so a tilted noise floor sits flat (WSJT-X Flatten)."/>
-              <TextBlock Text="Colors" Foreground="{StaticResource MutedBrush}" FontSize="11"
+              <TextBlock Text="Colors" Foreground="{DynamicResource MutedBrush}" FontSize="11"
                          VerticalAlignment="Center" Margin="0,0,4,0"/>
               <ComboBox Width="100" Margin="0,0,14,0" VerticalAlignment="Center"
                         ItemsSource="{Binding WaterfallPalettes}"
@@ -372,25 +373,25 @@
                         ToolTip="Waterfall color palette."/>
               <StackPanel Orientation="Horizontal" Margin="0,0,14,0" VerticalAlignment="Center"
                           ToolTip="Higher Gain brightens traces. Around 40 a normal signal stays colored. 80 pushes strong traces toward white. Raise Zero if the background fills in.">
-                <TextBlock Text="Gain" Foreground="{StaticResource MutedBrush}" FontSize="11"
+                <TextBlock Text="Gain" Foreground="{DynamicResource MutedBrush}" FontSize="11"
                            VerticalAlignment="Center" Margin="0,0,4,0"/>
                 <Slider Width="120" Minimum="0" Maximum="80" TickFrequency="1"
                         IsSnapToTickEnabled="True" IsMoveToPointEnabled="True"
                         VerticalAlignment="Center" Value="{Binding WaterfallGain}"/>
-                <TextBlock Text="{Binding WaterfallGain}" Foreground="{StaticResource TextBrush}" FontSize="11"
+                <TextBlock Text="{Binding WaterfallGain}" Foreground="{DynamicResource TextBrush}" FontSize="11"
                            VerticalAlignment="Center" Margin="4,0,0,0" MinWidth="20"/>
               </StackPanel>
               <StackPanel Orientation="Horizontal" Margin="0,0,14,0" VerticalAlignment="Center"
                           ToolTip="Higher Zero hides weaker traces and keeps the background solid (WSJT-X Zero).">
-                <TextBlock Text="Zero" Foreground="{StaticResource MutedBrush}" FontSize="11"
+                <TextBlock Text="Zero" Foreground="{DynamicResource MutedBrush}" FontSize="11"
                            VerticalAlignment="Center" Margin="0,0,4,0"/>
                 <Slider Width="100" Minimum="0" Maximum="30" TickFrequency="1"
                         IsSnapToTickEnabled="True" IsMoveToPointEnabled="True"
                         VerticalAlignment="Center" Value="{Binding WaterfallZero}"/>
-                <TextBlock Text="{Binding WaterfallZero}" Foreground="{StaticResource TextBrush}" FontSize="11"
+                <TextBlock Text="{Binding WaterfallZero}" Foreground="{DynamicResource TextBrush}" FontSize="11"
                            VerticalAlignment="Center" Margin="4,0,0,0" MinWidth="20"/>
               </StackPanel>
-              <TextBlock Text="Scroll" Foreground="{StaticResource MutedBrush}" FontSize="11"
+              <TextBlock Text="Scroll" Foreground="{DynamicResource MutedBrush}" FontSize="11"
                          VerticalAlignment="Center" Margin="0,0,4,0"/>
               <ComboBox Width="56" Margin="0,0,14,0" VerticalAlignment="Center"
                         ItemsSource="{Binding WaterfallRateChoices}"
@@ -404,7 +405,7 @@
                         SelectedItem="{Binding SelectedSpectrumMode}"
                         IsEnabled="{Binding ShowSpectrumPlot}"
                         ToolTip="Current: this moment. Cumulative: average since the start of the slot. Linear Avg: running average of the last second or so."/>
-              <TextBlock Text="Smooth" Foreground="{StaticResource MutedBrush}" FontSize="11"
+              <TextBlock Text="Smooth" Foreground="{DynamicResource MutedBrush}" FontSize="11"
                          VerticalAlignment="Center" Margin="0,0,4,0"/>
               <ComboBox Width="50" VerticalAlignment="Center"
                         ItemsSource="{Binding SpectrumSmoothChoices}"
@@ -463,10 +464,10 @@
           <ColumnDefinition x:Name="ColMacros" Width="0.85*" MinWidth="120"/>
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" Background="{StaticResource PanelBrush}" BorderThickness="0">
+        <Border Grid.Column="0" Background="{DynamicResource PanelBrush}" BorderThickness="0">
           <DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="8,6">
-              <TextBlock Text="BAND ACTIVITY" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}"/>
+              <TextBlock Text="BAND ACTIVITY" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"/>
               <Button DockPanel.Dock="Right" Content="Clear" Command="{Binding ClearActivityCommand}"
                       HorizontalAlignment="Right" Padding="8,2"
                       ToolTip="Clear Band Activity only. RX Frequency stays."/>
@@ -507,7 +508,7 @@
                         <TextBlock Text="{Binding FlagStateBadge}" Margin="4,0,0,0"
                                    Style="{StaticResource ActivityTextBlockStyle}"
                                    FontSize="11" FontWeight="SemiBold"
-                                   Foreground="{StaticResource MutedBrush}"/>
+                                   Foreground="{DynamicResource MutedBrush}"/>
                       </StackPanel>
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
@@ -531,10 +532,10 @@
                       Background="{DynamicResource BorderBrush}" ShowsPreview="True"
                       ToolTip="Drag to resize Band Activity / RX"/>
 
-        <Border Grid.Column="2" Background="{StaticResource PanelBrush}" BorderThickness="0">
+        <Border Grid.Column="2" Background="{DynamicResource PanelBrush}" BorderThickness="0">
           <DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="8,6">
-              <TextBlock Text="RX FREQUENCY" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}"/>
+              <TextBlock Text="RX FREQUENCY" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"/>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Content="Add QSO" Command="{Binding LogQsoCommand}" Padding="8,2" Margin="0,0,6,0"
                         Style="{StaticResource AccentButton}"
@@ -580,7 +581,7 @@
                         <TextBlock Text="{Binding FlagStateBadge}" Margin="4,0,0,0"
                                    Style="{StaticResource ActivityTextBlockStyle}"
                                    FontSize="11" FontWeight="SemiBold"
-                                   Foreground="{StaticResource MutedBrush}"/>
+                                   Foreground="{DynamicResource MutedBrush}"/>
                       </StackPanel>
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
@@ -598,12 +599,12 @@
                       Background="{DynamicResource BorderBrush}" ShowsPreview="True"
                       ToolTip="Drag to resize RX / macros"/>
 
-        <Border Grid.Column="4" Background="{StaticResource PanelBrush}"
+        <Border Grid.Column="4" Background="{DynamicResource PanelBrush}"
                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0" Padding="8">
           <DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
               <TextBlock Text="TX MACROS" FontWeight="SemiBold"
-                         Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                         Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
               <Button DockPanel.Dock="Right" Content="Reset" Command="{Binding ResetTxMacrosCommand}"
                       Padding="8,2" HorizontalAlignment="Right"
                       ToolTip="Rebuild TX free-text from standard CQ / QSO templates"/>

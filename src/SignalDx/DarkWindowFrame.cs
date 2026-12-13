@@ -47,6 +47,12 @@ static class DarkWindowFrame
 
     public static void Apply(Window window)
     {
+        if (!window.Dispatcher.CheckAccess())
+        {
+            window.Dispatcher.BeginInvoke(() => Apply(window));
+            return;
+        }
+
         var hwnd = new WindowInteropHelper(window).Handle;
         if (hwnd == IntPtr.Zero) return;
 
