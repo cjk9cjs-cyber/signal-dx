@@ -30,6 +30,15 @@ public class UsStateTests
     }
 
     [Fact]
+    public void FromGrid_EN17lw_IsNorthDakota()
+    {
+        // Grand Forks area. The low-res ND/MN Red River chord used to put this square in MN.
+        Assert.Equal("ND", UsState.FromGrid("EN17lw"));
+        Assert.Equal("ND", UsState.FromLatLon(47.9253, -97.0329));
+        Assert.Equal("ND", UsState.Resolve("USA", "EN17lw", "KE0A"));
+    }
+
+    [Fact]
     public void FromGrid_InvalidReturnsNull()
     {
         Assert.Null(UsState.FromGrid(""));
