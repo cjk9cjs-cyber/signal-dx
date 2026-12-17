@@ -4,8 +4,9 @@ namespace SignalDx.Geo;
 
 /// <summary>
 /// US state from a Maidenhead grid center, using real state boundary polygons
-/// (embedded us-states.geojson). Grids that fall on water use the nearest state
-/// within a small tolerance so Great Lakes / coastal squares still resolve.
+/// (embedded us-states.geojson). The ND/MN Red River edge is densified so Grand
+/// Forks / EN17lw stay in North Dakota. Grids that fall on water use the nearest
+/// state within a small tolerance so Great Lakes / coastal squares still resolve.
 /// </summary>
 public static class UsState
 {
