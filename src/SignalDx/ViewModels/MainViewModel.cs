@@ -4543,17 +4543,28 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         RefreshMacroPreviews();
         SaveSettingsNow();
         Status = $"Custom macro added → {label}: {Ft8MessageBuilder.Build(template, _settings, DxCall, Report)}";
-        NewCustomMacroLabel = "";
-        NewCustomMacroTemplate = "";
+        // Keep the add row usable — blanking it made Add→Remove feel like the slot vanished.
+        ResetCustomMacroEditor();
     }
 
     void RemoveCustomMacro(MacroDisplayItem? item)
     {
         if (item is null || !item.IsCustom || string.IsNullOrWhiteSpace(item.CustomId)) return;
+        string label = item.Label ?? "";
+        string template = item.Macro.Template ?? "";
         _settings.CustomMacros?.RemoveAll(m => m.Id == item.CustomId);
         Macros.Remove(item);
         SaveSettingsNow();
-        Status = $"Removed custom macro → {item.Label}";
+        // Put the removed macro back in the editor so the add row is not left empty.
+        NewCustomMacroLabel = label;
+        NewCustomMacroTemplate = template;
+        Status = $"Removed custom macro → {label}";
+    }
+
+    void ResetCustomMacroEditor()
+    {
+        NewCustomMacroLabel = "CQ DX";
+        NewCustomMacroTemplate = "CQ DX {mycall} {mygrid}";
     }
 
     /// <summary>Rebuild FreeText from standard WSJT-X-style templates for the current DX/phase.</summary>
