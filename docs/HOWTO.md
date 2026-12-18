@@ -100,9 +100,11 @@ Local QSO history is stored under `%LocalAppData%\SignalDx\`. Use **Export ADIF*
 
 **Settings → Wanted:** add callsigns, US/CA states (e.g. `IL`), or countries (e.g. `Japan`). Matching rows highlight **red** in Band Activity / RX Frequency. Enable **Wanted alert** (toolbar + Settings) for audio when they CQ / decode.
 
-### G1. Blocked callsigns (optional)
+### G1. Blocked callsigns and continents (optional)
 
 **Settings → Blocked**, or right-click a row in Band Activity / RX Frequency → **Block <call>**. Blocked stations are hidden and never trigger alerts or auto-replies. Entries can be an exact call (`K1ABC`, also matches `K1ABC/P`) or a wildcard (`K1*`, `*XYZ`). Use **Unblock** in the Blocked tab to undo.
+
+**Settings → Continents** — check NA, SA, EU, AF, AS, OC, or AN to ignore that whole continent (same hide / no-alert / no-auto-reply behavior).
 
 ### G1a. Companion apps (JTAlert-style)
 
@@ -117,7 +119,7 @@ With **Send Status and Decode packets** on, Signal DX sends the WSJT-X Status an
 1. **Enable TX** starts **off** every launch (safe). Turn it on only when you intend to transmit.
 2. Set **TX even** to match the period you want (even or odd 15 s FT8 slots).
 3. Use **CQ** or double-click a station in Band Activity / RX Frequency.
-4. **Auto seq** advances CQ → report → R+report → RR73.
+4. **Auto reply** advances CQ → report → R+report → RR73.
 5. **Halt Tx** stops audio/PTT immediately. **Tune** sends a tone at Tx Hz (max 60 s) for SWR/ALC.
 
 ---
@@ -130,7 +132,7 @@ With **Send Status and Decode packets** on, Signal DX sends the WSJT-X Status an
 | **My Call / Grid / Mode / Band** | Station and operating context |
 | **DX / Grid / Rpt / Phase** | Working station and auto-seq phase |
 | **Monitor / Enable TX / Halt / Tune** | RX decode loop and TX arming |
-| **Auto seq / Call alert / Wanted alert / TX even** | Behavior toggles |
+| **Auto reply / Call alert / Wanted alert / TX even** | Behavior toggles |
 | **Settings → Audio** | Input and output sound devices |
 | **Waterfall** | Live spectrum; click to set Rx/Tx; right-click / Shift for Tx-only variants |
 | **Band Activity** | All decodes (SNR, DT, Hz, distance, flag, country, state, message). **Clear** empties this list only |
@@ -168,16 +170,16 @@ Leaving WSPR turns **Enable TX** off and clears beacon free-text so FT8 does not
 - FT8/FT4 call signs appear along the bottom of the waterfall at each decode's frequency, for the last two decode slots (the older slot is dimmer). Wanted calls (call, state, or country) get a red background with white text. The station you are calling in the current QSO gets a green background with white text. A station that only called you, or a QSO that never started, stays the normal color. Turn off under Settings → Display → **Show call signs on the waterfall**.
 - Markers persist across mode changes and app restarts.
 
-### Auto sequence
+### Auto reply
 
-With **Auto seq** on:
+Use the **Auto reply** button on the main console (FT8/FT4). When it shows **Auto reply ON**:
 
 1. **CQ** (or Start CQ) holds calling until someone answers with a grid.
 2. Replies advance macros automatically (report → R+report → 73/RR73).
 3. **Log QSO** is offered on the first 73 / RR73.
 4. **Reset seq** (in the RX Frequency header, FT8/FT4 only) clears the QSO state back to idle.
 
-Double-click remains a manual override to work a specific station.
+Turn **Auto reply** off when you want macros to stay put until you pick them yourself. Double-click remains a manual override to work a specific station.
 
 ### Country and state
 
@@ -229,7 +231,7 @@ On **Log QSO**, Signal DX can:
 4. Confirm decodes in Band Activity.
 5. Click waterfall for a clear Tx Hz.
 6. **Enable TX** → click a **CQ** macro (in TX Macros) or double-click a caller.
-7. Let **Auto seq** finish; log when prompted (or **Log QSO**).
+7. Let **Auto reply** finish; log when prompted (or **Log QSO**).
 8. **Enable TX** off (or close the app) when done — TX is never restored armed on next launch.
 
 ---

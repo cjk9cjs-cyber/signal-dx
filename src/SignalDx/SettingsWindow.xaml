@@ -571,6 +571,28 @@
         </ScrollViewer>
       </TabItem>
 
+      <!-- Continents -->
+      <TabItem Header="Continents">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
+          <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                  BorderThickness="1" Padding="12">
+            <StackPanel>
+              <TextBlock Text="Ignore continents" FontWeight="SemiBold"
+                         Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
+              <TextBlock Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"
+                         Text="Check a continent to ignore its stations. Those decodes are hidden from Band Activity and RX Frequency, and never trigger alerts or auto-replies. Continent comes from the callsign prefix."/>
+              <CheckBox Content="North America (NA)" IsChecked="{Binding BlockContinentNa}" Margin="0,0,0,8"/>
+              <CheckBox Content="South America (SA)" IsChecked="{Binding BlockContinentSa}" Margin="0,0,0,8"/>
+              <CheckBox Content="Europe (EU)" IsChecked="{Binding BlockContinentEu}" Margin="0,0,0,8"/>
+              <CheckBox Content="Africa (AF)" IsChecked="{Binding BlockContinentAf}" Margin="0,0,0,8"/>
+              <CheckBox Content="Asia (AS)" IsChecked="{Binding BlockContinentAs}" Margin="0,0,0,8"/>
+              <CheckBox Content="Oceania (OC)" IsChecked="{Binding BlockContinentOc}" Margin="0,0,0,8"/>
+              <CheckBox Content="Antarctica (AN)" IsChecked="{Binding BlockContinentAn}" Margin="0,0,0,0"/>
+            </StackPanel>
+          </Border>
+        </ScrollViewer>
+      </TabItem>
+
       <!-- Blocked -->
       <TabItem Header="Blocked">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
