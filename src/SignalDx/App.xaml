@@ -373,11 +373,11 @@
       <Setter Property="MinWidth" Value="64"/>
     </Style>
 
-    <!-- Orange idle; red while continuous tune tone is on. -->
+    <!-- Blue when idle; red while continuous tune tone is on (same language as Enable TX). -->
     <Style x:Key="TuneToggleButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-      <Setter Property="MinWidth" Value="64"/>
-      <Setter Property="Background" Value="{DynamicResource TxButtonBrush}"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource WarnBrush}"/>
+      <Setter Property="MinWidth" Value="72"/>
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
       <Setter Property="Content" Value="Tune"/>
       <Style.Triggers>
@@ -392,7 +392,7 @@
             <Condition Binding="{Binding IsTuning}" Value="False"/>
             <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
           </MultiDataTrigger.Conditions>
-          <Setter Property="Background" Value="{DynamicResource TxButtonHoverBrush}"/>
+          <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}"/>
         </MultiDataTrigger>
         <MultiDataTrigger>
           <MultiDataTrigger.Conditions>
@@ -404,18 +404,18 @@
       </Style.Triggers>
     </Style>
 
-    <!-- Idle muted; accent when Auto reply is on. -->
+    <!-- Blue when Auto reply is off; red when on (same language as Enable TX). -->
     <Style x:Key="AutoReplyToggleButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-      <Setter Property="MinWidth" Value="96"/>
-      <Setter Property="Background" Value="{DynamicResource ButtonBrush}"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+      <Setter Property="MinWidth" Value="110"/>
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
       <Setter Property="Content" Value="Auto reply"/>
       <Style.Triggers>
         <DataTrigger Binding="{Binding AutoSequence}" Value="True">
-          <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
-          <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-          <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+          <Setter Property="Background" Value="{DynamicResource TxOnBrush}"/>
+          <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+          <Setter Property="Foreground" Value="{DynamicResource TxOnTextBrush}"/>
           <Setter Property="Content" Value="Auto reply ON"/>
         </DataTrigger>
         <MultiDataTrigger>
@@ -423,14 +423,14 @@
             <Condition Binding="{Binding AutoSequence}" Value="False"/>
             <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
           </MultiDataTrigger.Conditions>
-          <Setter Property="Background" Value="{DynamicResource ButtonHoverBrush}"/>
+          <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}"/>
         </MultiDataTrigger>
         <MultiDataTrigger>
           <MultiDataTrigger.Conditions>
             <Condition Binding="{Binding AutoSequence}" Value="True"/>
             <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
           </MultiDataTrigger.Conditions>
-          <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}"/>
+          <Setter Property="Background" Value="{DynamicResource TxOnHoverBrush}"/>
         </MultiDataTrigger>
       </Style.Triggers>
     </Style>

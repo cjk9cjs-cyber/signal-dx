@@ -284,13 +284,13 @@
                     Style="{StaticResource EnableTxToggleButton}"
                     ToolTip="Arm TX (red = armed, blue = idle)"/>
             <Button Content="Halt Tx" Command="{Binding HaltTxCommand}"/>
-            <Button Content="Tune" Command="{Binding TuneCommand}"
+            <Button Command="{Binding TuneCommand}"
                     Style="{StaticResource TuneToggleButton}"
-                    ToolTip="Continuous tone at Tx Hz for SWR/ALC — max 60s; click again or Halt to stop"/>
-            <Button Content="Auto reply" Command="{Binding ToggleAutoReplyCommand}"
+                    ToolTip="Red = tune tone ON. Blue = OFF. Continuous tone at Tx Hz for SWR/ALC — max 60s; click again or Halt to stop"/>
+            <Button Command="{Binding ToggleAutoReplyCommand}"
                     Style="{StaticResource AutoReplyToggleButton}" Margin="8,0,0,0"
                     Visibility="{Binding IsFtDigiMode, Converter={StaticResource BoolToVis}}"
-                    ToolTip="When ON, macros auto-advance when a station answers (CQ reply, report, 73). When OFF, you pick macros yourself."/>
+                    ToolTip="Red = Auto reply ON (macros auto-advance). Blue = OFF (you pick macros yourself)."/>
             <CheckBox Content="Call alert" IsChecked="{Binding CallAlertEnabled}" Margin="16,0,0,0"
                       Visibility="{Binding IsFtDigiMode, Converter={StaticResource BoolToVis}}"
                       ToolTip="Play a sound when a station calls your callsign"/>
