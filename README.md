@@ -49,7 +49,8 @@ Output: `artifacts\installer\SignalDx-<version>-Setup.exe`
 | Decode | JTDX `jtdxjt9` engine on each UTC slot |
 | Modes | FT8 (15 s) and FT4 (7.5 s) slot clock |
 | Band presets | Common FT8/FT4 dial frequencies |
-| Auto sequence | CQ → report → R+report → RR73 workflow |
+| Auto reply | CQ → report → R+report → RR73 workflow (toggle on the main console) |
+| Continent ignore | Settings → Continents — hide NA/SA/EU/AF/AS/OC/AN |
 | Band / Rx panes | Full activity plus Rx-frequency filter |
 | Wanted | Callsign, US/CA state, or country watch list; matches play a distinct audio alert (or custom sound) and highlight the row in red in Band Activity / RX Frequency |
 | Updates | Automatic GitHub Releases check on startup (toggleable), toolbar update badge, and SHA-256 verified one-click Windows installer in **Settings → About** |
@@ -68,6 +69,7 @@ Open **Settings** from the main window for:
 - **Display** — Light or Dark console theme (Dark is the default). The switch applies immediately and is saved.
 - **Decoder** — path to `jtdxjt9.exe` and decode depth (1–3)
 - **Wanted** — callsigns, US/CA states (e.g. `IL`), or countries (e.g. `Japan`). Wanted alert plays a distinct chime (or custom audio file via Browse/Test/Reset; CQ-only by default). Matching decode rows are highlighted in red in Band Activity and RX Frequency.
+- **Continents** — ignore NA, SA, EU, AF, AS, OC, or AN (checked = blocked; hidden and no alerts/auto-reply).
 - **About** — version info, bundled how-to guide, and **Updates** (startup check toggle, **Check for updates**, release notes, and one-click verified installer download).
 
 The main console keeps a compact CAT status (freq / PTT) in the status bar. Use **Find** in Settings → Decoder if `jtdxjt9.exe` isn't located automatically, then **Monitor** so each slot buffers audio for the decoder.

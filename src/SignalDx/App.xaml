@@ -404,6 +404,37 @@
       </Style.Triggers>
     </Style>
 
+    <!-- Idle muted; accent when Auto reply is on. -->
+    <Style x:Key="AutoReplyToggleButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="MinWidth" Value="96"/>
+      <Setter Property="Background" Value="{DynamicResource ButtonBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+      <Setter Property="Content" Value="Auto reply"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding AutoSequence}" Value="True">
+          <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
+          <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+          <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+          <Setter Property="Content" Value="Auto reply ON"/>
+        </DataTrigger>
+        <MultiDataTrigger>
+          <MultiDataTrigger.Conditions>
+            <Condition Binding="{Binding AutoSequence}" Value="False"/>
+            <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+          </MultiDataTrigger.Conditions>
+          <Setter Property="Background" Value="{DynamicResource ButtonHoverBrush}"/>
+        </MultiDataTrigger>
+        <MultiDataTrigger>
+          <MultiDataTrigger.Conditions>
+            <Condition Binding="{Binding AutoSequence}" Value="True"/>
+            <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+          </MultiDataTrigger.Conditions>
+          <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}"/>
+        </MultiDataTrigger>
+      </Style.Triggers>
+    </Style>
+
     <!-- Blue when TX armed off; red when Enable TX is on. -->
     <Style x:Key="EnableTxToggleButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
       <Setter Property="MinWidth" Value="88"/>

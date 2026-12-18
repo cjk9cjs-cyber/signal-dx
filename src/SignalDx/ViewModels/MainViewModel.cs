@@ -186,6 +186,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         StartMonitorCommand = new RelayCommand(StartMonitor);
         StopMonitorCommand = new RelayCommand(StopMonitor);
         EnableTxCommand = new RelayCommand(() => EnableTx = !EnableTx);
+        ToggleAutoReplyCommand = new RelayCommand(() =>
+        {
+            AutoSequence = !AutoSequence;
+            SaveSettingsNow();
+            Status = AutoSequence
+                ? "Auto reply ON"
+                : "Auto reply OFF — macros stay until you pick them";
+        });
         LogQsoCommand = new RelayCommand(() => _ = LogSelectedQsoAsync(), CanLogManualQso);
         ClearActivityCommand = new RelayCommand(() =>
         {
@@ -402,6 +410,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ICommand StartMonitorCommand { get; }
     public ICommand StopMonitorCommand { get; }
     public ICommand EnableTxCommand { get; }
+    public ICommand ToggleAutoReplyCommand { get; }
     public ICommand LogQsoCommand { get; }
     public ICommand ClearActivityCommand { get; }
     public ICommand ClearRxActivityCommand { get; }
@@ -1131,7 +1140,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public bool AutoSequence
     {
         get => _settings.AutoSequence;
-        set { _settings.AutoSequence = value; Raise(); }
+        set
+        {
+            if (_settings.AutoSequence == value) return;
+            _settings.AutoSequence = value;
+            Raise();
+        }
     }
 
     public bool CallAlertEnabled
@@ -1256,11 +1270,87 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     void RemoveBlockedFromPanes()
     {
         for (int i = Activity.Count - 1; i >= 0; i--)
-            if (CallBlockList.IsBlocked(_settings.BlockedCalls, Activity[i].DxCall))
+            if (IsDecodeIgnored(Activity[i]))
                 Activity.RemoveAt(i);
         for (int i = RxActivity.Count - 1; i >= 0; i--)
-            if (CallBlockList.IsBlocked(_settings.BlockedCalls, RxActivity[i].DxCall))
+            if (IsDecodeIgnored(RxActivity[i]))
                 RxActivity.RemoveAt(i);
+    }
+
+    bool IsDecodeIgnored(DecodeHit hit) =>
+        CallBlockList.IsBlocked(_settings.BlockedCalls, hit.DxCall) ||
+        ContinentMap.IsBlocked(_settings.BlockedContinents, hit.Country);
+
+    public bool BlockContinentNa
+    {
+        get => IsContinentBlocked("NA");
+        set => SetContinentBlocked("NA", value);
+    }
+
+    public bool BlockContinentSa
+    {
+        get => IsContinentBlocked("SA");
+        set => SetContinentBlocked("SA", value);
+    }
+
+    public bool BlockContinentEu
+    {
+        get => IsContinentBlocked("EU");
+        set => SetContinentBlocked("EU", value);
+    }
+
+    public bool BlockContinentAf
+    {
+        get => IsContinentBlocked("AF");
+        set => SetContinentBlocked("AF", value);
+    }
+
+    public bool BlockContinentAs
+    {
+        get => IsContinentBlocked("AS");
+        set => SetContinentBlocked("AS", value);
+    }
+
+    public bool BlockContinentOc
+    {
+        get => IsContinentBlocked("OC");
+        set => SetContinentBlocked("OC", value);
+    }
+
+    public bool BlockContinentAn
+    {
+        get => IsContinentBlocked("AN");
+        set => SetContinentBlocked("AN", value);
+    }
+
+    bool IsContinentBlocked(string code) =>
+        _settings.BlockedContinents.Any(c => c.Equals(code, StringComparison.OrdinalIgnoreCase));
+
+    void SetContinentBlocked(string code, bool blocked)
+    {
+        bool was = IsContinentBlocked(code);
+        if (was == blocked) return;
+        if (blocked)
+            _settings.BlockedContinents.Add(code);
+        else
+            _settings.BlockedContinents.RemoveAll(c => c.Equals(code, StringComparison.OrdinalIgnoreCase));
+        Raise(code switch
+        {
+            "NA" => nameof(BlockContinentNa),
+            "SA" => nameof(BlockContinentSa),
+            "EU" => nameof(BlockContinentEu),
+            "AF" => nameof(BlockContinentAf),
+            "AS" => nameof(BlockContinentAs),
+            "OC" => nameof(BlockContinentOc),
+            "AN" => nameof(BlockContinentAn),
+            _ => nameof(BlockContinentNa)
+        });
+        SaveSettingsNow();
+        if (blocked)
+            RemoveBlockedFromPanes();
+        Status = blocked
+            ? $"Ignoring {ContinentMap.DisplayName(code)}"
+            : $"Allowing {ContinentMap.DisplayName(code)}";
     }
 
     void BrowseCallAlertSound()
@@ -3826,9 +3916,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                     .Where(h => !string.Equals(h.DxCall?.Trim(), myCall, StringComparison.OrdinalIgnoreCase))
                     .ToList();
             }
-            if (_settings.BlockedCalls.Count > 0)
+            if (_settings.BlockedCalls.Count > 0 || _settings.BlockedContinents.Count > 0)
             {
-                var visible = hits.Where(h => !CallBlockList.IsBlocked(_settings.BlockedCalls, h.DxCall)).ToList();
+                var visible = hits.Where(h =>
+                    !CallBlockList.IsBlocked(_settings.BlockedCalls, h.DxCall) &&
+                    !ContinentMap.IsBlocked(_settings.BlockedContinents, h.Country)).ToList();
                 blockedCount = hits.Count - visible.Count;
                 hits = visible;
             }
@@ -3904,6 +3996,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         // Require an explicit address to us. Do not treat "<...> DX …" as to-me while calling a
         // hashed station — that unresolved hash is often their reply to someone else.
         if (!hit.IsToMe)
+            return false;
+        if (IsDecodeIgnored(hit))
             return false;
 
         bool midQso = _seq.Phase is QsoPhase.CallingDx or QsoPhase.SentReport
