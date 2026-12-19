@@ -2722,7 +2722,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var parsed = Ft8MessageBuilder.Parse(reply.Message);
         if (string.IsNullOrWhiteSpace(parsed.DxCall)) return null;
 
-        string? country = CallsignCountry.FromCall(parsed.DxCall);
+        var (country, state) = StationLocation.FromCallAndGrid(parsed.DxCall, parsed.DxGrid);
         return new DecodeHit
         {
             Utc = utc,
@@ -2734,7 +2734,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             DxCall = parsed.DxCall,
             DxGrid = parsed.DxGrid,
             Country = country,
-            State = UsState.Resolve(country, parsed.DxGrid, parsed.DxCall),
+            State = state,
             IsCq = parsed.IsCq,
             DistanceMiles = Maidenhead.DistanceMiles(MyGrid, parsed.DxGrid) is double mi ? Math.Round(mi) : null,
         };
@@ -4299,7 +4299,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         string? txGrid = MyGrid;
         if (!string.IsNullOrWhiteSpace(txGrid) && txGrid.Length > 4)
             txGrid = txGrid[..4];
-        string? country = CallsignCountry.FromCall(txCall);
+        var (country, state) = StationLocation.FromCallAndGrid(txCall, MyGrid);
         // Distance still toward the DX we're working (if any).
         string? distGrid = string.IsNullOrWhiteSpace(DxGrid) ? parsed.DxGrid : DxGrid;
         var hit = new DecodeHit
@@ -4313,7 +4313,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             DxCall = txCall,
             DxGrid = txGrid,
             Country = country,
-            State = UsState.Resolve(country, MyGrid, txCall),
+            State = state,
             IsNew = false,
             IsCq = parsed.IsCq,
             IsToMe = false,

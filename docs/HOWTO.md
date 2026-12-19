@@ -183,8 +183,8 @@ Turn **Auto reply** off when you want macros to stay put until you pick them you
 
 ### Country and state
 
-- **Country** comes from the callsign prefix (built in, offline).
-- **US state** comes from the station's grid square. Signal DX uses the 6-character grid from the bundled `CALL3.TXT` database when that station has one, then the grid in the decoded message. Near state lines a grid can still be labeled as the neighboring state.
+- **Country** normally comes from the callsign prefix (built in, offline). For US and territory prefixes, a CALL3 or decoded grid that lands in a US state wins: KH6M with a Florida grid is labeled **USA · FL**, not Hawaii.
+- **US state** comes from the station's grid square. Signal DX uses the 6-character grid from the bundled `CALL3.TXT` database when that station has one, then the grid in the decoded message. The prefix (KH6 → HI, and so on) is used only when no US grid resolves. Near state lines a grid can still be labeled as the neighboring state.
 - Both data files are bundled with the app and updated by hand, so they only change when a new Signal DX build ships.
 
 ### Alerts
@@ -245,7 +245,7 @@ On **Log QSO**, Signal DX can:
 | Wrong sideband / no digi | CAT digi mode (DATA-U / PKTUSB); re-pick band preset; Settings → Set mode |
 | Enable TX was on at start | Fixed in 2.12.1+ — TX is session-only and starts off |
 | Markers jump after WSPR | FT8 and WSPR markers are stored separately (2.10+); set once per mode |
-| State label looks wrong | Set your Grid to 6 characters; state lines can fall inside a 4-character square |
+| State label looks wrong | Set your Grid to 6 characters; state lines can fall inside a 4-character square. A vanity prefix (KH6, KL, …) follows CALL3 / the decoded grid when that grid is in a US state |
 | WSPR then FT8 keys CQ alone | Leaving WSPR disables Enable TX (2.12+); turn Enable TX on only when ready |
 | CAT won’t connect | Correct COM/baud; Start rigctld; or HRD Rig Control already running for HRD |
 | UDP logger quiet | UDP enabled; logger listening on `127.0.0.1:2237`; fire a test **Log QSO** |
