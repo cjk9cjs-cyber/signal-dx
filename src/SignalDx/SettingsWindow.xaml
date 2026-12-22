@@ -455,6 +455,37 @@
         </ScrollViewer>
       </TabItem>
 
+      <!-- DX Expedition -->
+      <TabItem Header="DX Expedition">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
+          <StackPanel>
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1" Padding="12" Margin="0,0,0,12">
+              <StackPanel>
+                <TextBlock Text="FT8 DXpedition" FontWeight="SemiBold"
+                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
+                <WrapPanel>
+                  <Label Content="Mode"/>
+                  <ComboBox Width="140" ItemsSource="{Binding DxExpeditionModes}"
+                            SelectedItem="{Binding DxExpeditionMode}"
+                            ToolTip="None = normal FT8. Hound = work a Fox. Fox = run the DXpedition."/>
+                </WrapPanel>
+                <CheckBox Content="Hound TX frequency control"
+                          IsChecked="{Binding HoundTxFrequencyControl}" Margin="0,14,0,0"
+                          ToolTip="Keep Hound TX at 1000 Hz or higher when calling. After the Fox report, move TX to the Fox frequency for R+report, then back for 73."/>
+                <WrapPanel Margin="0,12,0,0">
+                  <Label Content="Fox streams"/>
+                  <TextBox Width="40" Text="{Binding FoxStreamCount, UpdateSourceTrigger=PropertyChanged}"
+                           ToolTip="Simultaneous Fox FT8 signals (1–5), spaced 60 Hz starting at Tx Hz."/>
+                </WrapPanel>
+                <TextBlock Margin="0,12,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
+                           Text="Hound and Fox are FT8 only and stay exclusive. The main-console Hound / Fox buttons use the same red-ON language as Enable TX. Hound calls the Fox at 1000–4000 Hz, sends R+report on the Fox frequency, then 73 on the original calling frequency. Fox transmits 300–900 Hz on even periods and can mix up to five streams 60 Hz apart, plus CQ. SuperFox, Wait and Call, and OTP verify are not in this first cut."/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
       <!-- Display -->
       <TabItem Header="Display">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">

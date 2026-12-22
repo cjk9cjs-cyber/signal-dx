@@ -465,6 +465,68 @@
       </Style.Triggers>
     </Style>
 
+    <!-- Blue when Hound is off; red when working a Fox DXpedition. -->
+    <Style x:Key="HoundToggleButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="MinWidth" Value="78"/>
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+      <Setter Property="Content" Value="Hound"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsDxHoundMode}" Value="True">
+          <Setter Property="Background" Value="{DynamicResource TxOnBrush}"/>
+          <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+          <Setter Property="Foreground" Value="{DynamicResource TxOnTextBrush}"/>
+          <Setter Property="Content" Value="Hound ON"/>
+        </DataTrigger>
+        <MultiDataTrigger>
+          <MultiDataTrigger.Conditions>
+            <Condition Binding="{Binding IsDxHoundMode}" Value="False"/>
+            <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+          </MultiDataTrigger.Conditions>
+          <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}"/>
+        </MultiDataTrigger>
+        <MultiDataTrigger>
+          <MultiDataTrigger.Conditions>
+            <Condition Binding="{Binding IsDxHoundMode}" Value="True"/>
+            <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+          </MultiDataTrigger.Conditions>
+          <Setter Property="Background" Value="{DynamicResource TxOnHoverBrush}"/>
+        </MultiDataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- Blue when Fox is off; red when running the DXpedition. -->
+    <Style x:Key="FoxToggleButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="MinWidth" Value="68"/>
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+      <Setter Property="Content" Value="Fox"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsDxFoxMode}" Value="True">
+          <Setter Property="Background" Value="{DynamicResource TxOnBrush}"/>
+          <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+          <Setter Property="Foreground" Value="{DynamicResource TxOnTextBrush}"/>
+          <Setter Property="Content" Value="Fox ON"/>
+        </DataTrigger>
+        <MultiDataTrigger>
+          <MultiDataTrigger.Conditions>
+            <Condition Binding="{Binding IsDxFoxMode}" Value="False"/>
+            <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+          </MultiDataTrigger.Conditions>
+          <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}"/>
+        </MultiDataTrigger>
+        <MultiDataTrigger>
+          <MultiDataTrigger.Conditions>
+            <Condition Binding="{Binding IsDxFoxMode}" Value="True"/>
+            <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+          </MultiDataTrigger.Conditions>
+          <Setter Property="Background" Value="{DynamicResource TxOnHoverBrush}"/>
+        </MultiDataTrigger>
+      </Style.Triggers>
+    </Style>
+
     <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
       <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
