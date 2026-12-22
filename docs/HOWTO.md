@@ -132,7 +132,7 @@ With **Send Status and Decode packets** on, Signal DX sends the WSJT-X Status an
 | **My Call / Grid / Mode / Band** | Station and operating context |
 | **DX / Grid / Rpt / Phase** | Working station and auto-seq phase |
 | **Monitor / Enable TX / Halt / Tune** | RX decode loop and TX arming |
-| **Auto reply / Call alert / Wanted alert / TX even** | Behavior toggles |
+| **Auto reply / Hound / Fox / Call alert / Wanted alert / TX even** | Behavior toggles |
 | **Settings → Audio** | Input and output sound devices |
 | **Waterfall** | Live spectrum; click to set Rx/Tx; right-click / Shift for Tx-only variants |
 | **Band Activity** | All decodes (SNR, DT, Hz, distance, flag, country, state, message). **Clear** empties this list only |
@@ -180,6 +180,25 @@ Use the **Auto reply** button on the main console (FT8/FT4). When it shows **Aut
 4. **Reset seq** (in the RX Frequency header, FT8/FT4 only) clears the QSO state back to idle.
 
 Turn **Auto reply** off when you want macros to stay put until you pick them yourself. Double-click remains a manual override to work a specific station.
+
+### DX Expedition (FT8 Hound / Fox)
+
+Use **Settings → DX Expedition**, or the **Hound** / **Fox** buttons on the main console (red = ON, same as Enable TX). The two modes are exclusive and FT8 only.
+
+**Hound** (you are working a DXpedition):
+
+1. Turn **Hound** on. TX even switches to the odd period. CQ is blocked.
+2. Double-click the Fox. Call at 1000 Hz or higher.
+3. When the Fox sends a report, Signal DX moves TX to the Fox frequency and sends R+report (if **Hound TX frequency control** is on).
+4. After the Fox RR73, Signal DX sends 73 on your original calling frequency.
+
+**Fox** (you are the DXpedition):
+
+1. Turn **Fox** on. TX is clamped to 300–900 Hz and TX even is on.
+2. **Enable TX** and call CQ. Callers are answered with a report, then RR73.
+3. **Fox streams** (1–5) mixes simultaneous FT8 signals 60 Hz apart, plus CQ when a stream is free.
+
+SuperFox, Wait and Call, and OTP verify from JTDX Contest are not in this first cut.
 
 ### Country and state
 

@@ -39,6 +39,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     readonly JtdxDecoderService _jtdx = new();
     readonly WsprdDecoderService _wsprd = new();
     readonly AutoSequencer _seq = new();
+    readonly DxFoxQueue _fox = new();
+    /// <summary>Hound calling frequency (1000–4000 Hz), restored after the QSY to the Fox.</summary>
+    int _houndCallHz = 1500;
     int _jtdxDecodeSeq;
     bool _logPromptOpen;
     readonly CatService _cat = new();
@@ -139,6 +142,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _settings.MyGrid = (_settings.MyGrid ?? "").Trim().ToUpperInvariant();
         if (string.IsNullOrWhiteSpace(_settings.CqTemplate))
             _settings.CqTemplate = "CQ {mycall} {mygrid}";
+        _settings.DxExpeditionMode = DxExpedition.Normalize(_settings.DxExpeditionMode);
+        _settings.FoxStreamCount = DxExpedition.ClampFoxStreams(
+            _settings.FoxStreamCount <= 0 ? DxExpedition.MaxFoxStreams : _settings.FoxStreamCount);
         // null = first run → seed directed CQ macros; empty list = user cleared them.
         _settings.CustomMacros ??= Ft8MessageBuilder.DefaultCustomMacros
             .Select(m => new CustomMacroEntry { Label = m.Label, Template = m.Template })
@@ -194,6 +200,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 ? "Auto reply ON"
                 : "Auto reply OFF — macros stay until you pick them";
         });
+        ToggleDxHoundCommand = new RelayCommand(() =>
+            SetDxExpeditionMode(IsDxHoundMode ? DxExpedition.None : DxExpedition.Hound));
+        ToggleDxFoxCommand = new RelayCommand(() =>
+            SetDxExpeditionMode(IsDxFoxMode ? DxExpedition.None : DxExpedition.Fox));
         LogQsoCommand = new RelayCommand(() => _ = LogSelectedQsoAsync(), CanLogManualQso);
         ClearActivityCommand = new RelayCommand(() =>
         {
@@ -411,6 +421,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ICommand StopMonitorCommand { get; }
     public ICommand EnableTxCommand { get; }
     public ICommand ToggleAutoReplyCommand { get; }
+    public ICommand ToggleDxHoundCommand { get; }
+    public ICommand ToggleDxFoxCommand { get; }
     public ICommand LogQsoCommand { get; }
     public ICommand ClearActivityCommand { get; }
     public ICommand ClearRxActivityCommand { get; }
@@ -601,6 +613,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             Raise();
             Raise(nameof(IsWsprMode));
             Raise(nameof(IsFtDigiMode));
+            if (DxExpedition.IsActive(_settings) &&
+                !value.Equals("FT8", StringComparison.OrdinalIgnoreCase))
+                SetDxExpeditionMode(DxExpedition.None, announce: false);
             Raise(nameof(TxHzToolTip));
             Raise(nameof(DecoderStatusText));
             CommandManager.InvalidateRequerySuggested();
@@ -729,6 +744,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         // Beacon mode — no FT8 auto-seq / CQ hold.
         _holdCq = false;
         AutoSequence = false;
+        if (DxExpedition.IsActive(_settings))
+            SetDxExpeditionMode(DxExpedition.None, announce: false);
         SyncWsprPowerFromSettings();
         RefreshWsprFreeText();
         ScheduleNextWsprSlot(announce: false);
@@ -765,7 +782,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public string TxHzToolTip => IsWsprMode
         ? "WSPR audio Tx Hz (use 1400–1600; avoid crowded 1500)"
-        : "FT8/FT4 Tx audio Hz";
+        : IsDxFoxMode
+            ? "Fox Tx audio Hz (300–900). Extra streams sit 60 Hz above this."
+            : IsDxHoundMode
+                ? "Hound call Tx Hz (1000–4000). R+report moves to the Fox frequency."
+                : "FT8/FT4 Tx audio Hz";
 
     public int WsprTxPercent
     {
@@ -1053,12 +1074,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         get => _settings.TxHz;
         set
         {
+            if (!IsWsprMode && IsDxFoxMode)
+                value = DxExpedition.ClampFoxTxHz(value);
+            else if (!IsWsprMode && IsDxHoundMode && HoundTxFrequencyControl &&
+                     _seq.Phase is not QsoPhase.SentRogerReport)
+                value = DxExpedition.ClampHoundCallHz(value);
             if (_settings.TxHz == value) return;
             _settings.TxHz = value;
             if (IsWsprMode)
                 _settings.WsprAudioTxHz = ClampWsprAudioHz(value);
             else
                 _settings.DigiTxHz = ClampDigiAudioHz(value);
+            if (IsDxHoundMode && value >= DxExpedition.HoundCallMinHz)
+                _houndCallHz = value;
             _settings.AudioHzMemoryInitialized = true;
             Raise();
             if (_waterfall is not null) _waterfall.TxHz = value;
@@ -1145,6 +1173,43 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (_settings.AutoSequence == value) return;
             _settings.AutoSequence = value;
             Raise();
+        }
+    }
+
+    public bool IsDxHoundMode => DxExpedition.IsHound(_settings);
+    public bool IsDxFoxMode => DxExpedition.IsFox(_settings);
+
+    public string DxExpeditionMode
+    {
+        get => DxExpedition.Normalize(_settings.DxExpeditionMode);
+        set => SetDxExpeditionMode(value);
+    }
+
+    public ObservableCollection<string> DxExpeditionModes { get; } =
+        [DxExpedition.None, DxExpedition.Hound, DxExpedition.Fox];
+
+    public bool HoundTxFrequencyControl
+    {
+        get => _settings.HoundTxFrequencyControl;
+        set
+        {
+            if (_settings.HoundTxFrequencyControl == value) return;
+            _settings.HoundTxFrequencyControl = value;
+            Raise();
+            SaveSettingsNow();
+        }
+    }
+
+    public int FoxStreamCount
+    {
+        get => DxExpedition.ClampFoxStreams(_settings.FoxStreamCount);
+        set
+        {
+            int n = DxExpedition.ClampFoxStreams(value);
+            if (_settings.FoxStreamCount == n) return;
+            _settings.FoxStreamCount = n;
+            Raise();
+            SaveSettingsNow();
         }
     }
 
@@ -2134,10 +2199,22 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         // Watch them on RX only — never move Tx Hz unless the operator (or Lock Tx=Rx) changes it.
         RxHz = hit.Hz;
+        if (IsDxHoundMode)
+        {
+            RememberHoundCallFrequency();
+            if (HoundTxFrequencyControl)
+                TxHz = _houndCallHz;
+        }
+        else if (IsDxFoxMode)
+            TryFoxObserve(hit);
 
         // Reply in the opposite FT8/FT4 period from the decode we just heard.
         // FT4 odd periods need SnapFt4DecodeUtc (via IsEvenPeriod) so HHMMSS :07/:22/… are odd.
-        TxEven = !IsEvenPeriod(hit.Utc);
+        // Fox stays on the even period (Hounds answer on odd).
+        if (IsDxFoxMode)
+            TxEven = true;
+        else
+            TxEven = !IsEvenPeriod(hit.Utc);
 
         // User explicitly chose a station — leave CQ hold / any leftover WSPR beacon.
         _holdCq = false;
@@ -2204,6 +2281,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
             PhaseLabel = _seq.Phase.ToString();
             FreeText = _seq.NextTxMessage(_settings) ?? FreeText;
+            ApplyHoundFrequencies(hit);
         }
 
         EnableTx = true;
@@ -2240,7 +2318,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (!ShouldTransmitWsprThisSlot() && !_wsprTxNextArmed)
                 return false;
         }
-        else if (string.IsNullOrWhiteSpace(FreeText) && !_holdCq &&
+        else if (!IsDxFoxMode && string.IsNullOrWhiteSpace(FreeText) && !_holdCq &&
             _seq.Phase is QsoPhase.Idle or QsoPhase.Complete)
             return false;
 
@@ -2253,6 +2331,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (remaining < minRemain)
             return false;
 
+        if (IsDxFoxMode)
+        {
+            string periodFox = TxEven ? "even" : "odd";
+            Status = $"Fox TX now ({periodFox}, {remaining:0.0}s left)";
+            _ = TransmitFoxAsync();
+            return true;
+        }
+
         string msg;
         if (IsWsprMode)
             msg = BuildWsprMessage();
@@ -2264,6 +2350,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             msg = FreeText;
 
         if (string.IsNullOrWhiteSpace(msg)) return false;
+        if (IsDxHoundMode && msg.StartsWith("CQ ", StringComparison.OrdinalIgnoreCase))
+        {
+            Status = "Hound mode — call the Fox, do not call CQ.";
+            return false;
+        }
 
         FreeText = msg;
         PrimeTxAudioCache(FreeText);
@@ -3508,9 +3599,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     void ArmCqHold()
     {
+        if (IsDxHoundMode)
+        {
+            Status = "Hound mode — call the Fox, do not call CQ.";
+            return;
+        }
         SelectedActivityDecode = null;
         SelectedRxDecode = null;
         _holdCq = true;
+        if (IsDxFoxMode)
+        {
+            TxHz = DxExpedition.ClampFoxTxHz(TxHz);
+            TxEven = true;
+        }
         _manualTxOverride = false;
         _cqSessionUtc = DateTime.UtcNow;
         _qsoLogPrompted = false;
@@ -3523,6 +3624,218 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         EnableTx = true;
         InvalidateTxAudioCache();
         PrimeTxAudioCache(FreeText);
+    }
+
+    void SetDxExpeditionMode(string? mode, bool announce = true)
+    {
+        string next = DxExpedition.Normalize(mode);
+        string prev = DxExpedition.Normalize(_settings.DxExpeditionMode);
+        if (prev == next)
+        {
+            RaiseDxExpeditionUi();
+            return;
+        }
+
+        _settings.DxExpeditionMode = next;
+        _fox.Clear();
+
+        if (next != DxExpedition.None &&
+            !Mode.Equals("FT8", StringComparison.OrdinalIgnoreCase))
+            Mode = "FT8";
+
+        if (next == DxExpedition.Hound)
+        {
+            _holdCq = false;
+            AutoSequence = true;
+            TxEven = false;
+            RememberHoundCallFrequency();
+            if (HoundTxFrequencyControl)
+                TxHz = _houndCallHz;
+            if (_seq.Phase == QsoPhase.CallingCq)
+            {
+                _seq.Reset();
+                PhaseLabel = "Idle";
+                FreeText = "";
+            }
+        }
+        else if (next == DxExpedition.Fox)
+        {
+            AutoSequence = true;
+            TxEven = true;
+            TxHz = DxExpedition.ClampFoxTxHz(TxHz is >= 300 and <= 900 ? TxHz : 600);
+            FreeText = BuildCqMessage();
+            PhaseLabel = "Fox";
+        }
+
+        RaiseDxExpeditionUi();
+        SaveSettingsNow();
+        InvalidateTxAudioCache();
+        if (announce)
+        {
+            Status = next switch
+            {
+                DxExpedition.Hound =>
+                    "Hound ON — call the Fox at 1000+ Hz. After their report, R+report on the Fox frequency, then 73.",
+                DxExpedition.Fox =>
+                    $"Fox ON — TX {TxHz} Hz, up to {FoxStreamCount} streams 60 Hz apart. CQ on even periods.",
+                _ => "DX Expedition off"
+            };
+        }
+    }
+
+    void RaiseDxExpeditionUi()
+    {
+        Raise(nameof(DxExpeditionMode));
+        Raise(nameof(IsDxHoundMode));
+        Raise(nameof(IsDxFoxMode));
+        Raise(nameof(HoundTxFrequencyControl));
+        Raise(nameof(FoxStreamCount));
+        Raise(nameof(TxHzToolTip));
+    }
+
+    void RememberHoundCallFrequency()
+    {
+        int hz = TxHz;
+        if (hz < DxExpedition.HoundCallMinHz)
+            hz = 1500;
+        _houndCallHz = DxExpedition.ClampHoundCallHz(hz);
+    }
+
+    void RestoreHoundCallFrequency()
+    {
+        if (!IsDxHoundMode || !HoundTxFrequencyControl) return;
+        TxHz = _houndCallHz;
+    }
+
+    void ApplyHoundFrequencies(DecodeHit hit)
+    {
+        if (!IsDxHoundMode || !HoundTxFrequencyControl) return;
+        if (_seq.Phase == QsoPhase.SentRogerReport)
+            TxHz = hit.Hz;
+        else if (_seq.Phase is QsoPhase.SendingSeventyThree or QsoPhase.Complete)
+            RestoreHoundCallFrequency();
+        else if (_seq.Phase is QsoPhase.CallingDx or QsoPhase.SentReport)
+            TxHz = _houndCallHz;
+    }
+
+    bool TryFoxObserve(DecodeHit hit)
+    {
+        if (!IsDxFoxMode || !hit.IsToMe || IsDecodeIgnored(hit))
+            return false;
+        if (!_fox.TryObserve(hit, _settings, out string? logCall))
+            return false;
+
+        EnableTx = true;
+        TxEven = true;
+        _holdCq = true;
+        _manualTxOverride = false;
+        if (!string.IsNullOrWhiteSpace(logCall))
+        {
+            DxCall = logCall;
+            PromptLogQso($"{logCall} sent 73 — review QSO");
+        }
+        else if (!string.IsNullOrWhiteSpace(hit.DxCall))
+        {
+            DxCall = hit.DxCall;
+            if (!string.IsNullOrWhiteSpace(hit.DxGrid))
+                DxGrid = hit.DxGrid;
+        }
+
+        var streams = _fox.BuildStreams(_settings, TxHz, FoxStreamCount, BuildCqMessage());
+        if (streams.Count > 0)
+            FreeText = string.Join(" | ", streams.Select(s => s.Message));
+        PhaseLabel = _fox.ActiveCount > 0 ? "Fox" : "CallingCq";
+        Status = _fox.ActiveCount > 0
+            ? $"Fox pile-up {_fox.ActiveCount} → {FreeText}"
+            : $"Fox CQ → {FreeText}";
+        InvalidateTxAudioCache();
+        return true;
+    }
+
+    async Task TransmitFoxAsync()
+    {
+        if (IsTransmitting || IsTuning) return;
+        TxHz = DxExpedition.ClampFoxTxHz(TxHz);
+        var streams = _fox.BuildStreams(_settings, TxHz, FoxStreamCount, BuildCqMessage());
+        if (streams.Count == 0)
+        {
+            Status = "Fox TX skipped — nothing to send.";
+            return;
+        }
+
+        IsTransmitting = true;
+        _qsoStartUtc ??= DateTime.UtcNow;
+        try
+        {
+            string summary = string.Join(" | ", streams.Select(s => s.Message));
+            FreeText = summary;
+            foreach (var stream in streams)
+                PushLocalTxDecode(stream.Message, stream.Hz);
+
+            const double seconds = 12.64;
+            _timing.Tick(DateTime.UtcNow);
+            int startSlot = _timing.SlotIndex;
+            double remaining = Math.Max(0, _timing.SlotSeconds - _timing.SecondsIntoSlot - 0.05);
+            double holdSec = Math.Min(seconds + 0.2, remaining);
+            if (holdSec < 1.0)
+            {
+                Status = "TX skipped — too late in this period (armed for next)";
+                return;
+            }
+
+            float drive = (float)Math.Clamp(TxDrivePercent / 100.0, 0, 1);
+            string? encoderExe = Ft8CodePaths.FindFt8Code();
+            float[] audio;
+            try
+            {
+                audio = Ft8ToneGenerator.Mix(streams, seconds, drive01: 1.0, mode: "FT8", codeExeHint: encoderExe);
+            }
+            catch (Exception ex)
+            {
+                Status = $"TX encode failed: {ex.Message}";
+                return;
+            }
+
+            _fox.RecordTransmitted(streams);
+
+            int outIdx = OutputDevices.Count == 0 ? -1 : SelectedOutputIndex;
+            string? outNamePref = string.IsNullOrWhiteSpace(_settings.OutputDeviceName)
+                ? (outIdx >= 0 && outIdx < OutputDevices.Count ? OutputDevices[outIdx] : null)
+                : _settings.OutputDeviceName;
+
+            ApplyDriveToAlcMeter();
+            string digiMode = await EnsureDigiModeAsync();
+            _playback.PlayMono(
+                audio,
+                AudioCaptureService.SampleRate,
+                outIdx,
+                volume01: drive,
+                preferredName: outNamePref);
+            await Task.Delay(80);
+            if (!_playback.IsPlaying)
+                throw new InvalidOperationException(
+                    $"Audio did not start on '{_playback.ActiveDeviceName ?? outNamePref ?? "?"}'. Check Out device.");
+
+            await _cat.SetPttAsync(true, CatPttEnabled);
+            string hzList = string.Join("/", streams.Select(s => s.Hz));
+            Status =
+                $"Fox TX: {summary} @ {hzList} Hz → {_playback.ActiveDeviceName}  " +
+                $"mode {digiMode}  drive {_settings.TxDrivePercent}%";
+            AppendTxLog($"FOX TX '{summary}' hz={hzList} streams={streams.Count}");
+            await HoldTxUntilAsync(holdSec, startSlot);
+        }
+        catch (Exception ex)
+        {
+            Status = $"TX failed: {ex.Message}";
+            AppendTxLog($"FOX TX FAIL: {ex.Message}");
+        }
+        finally
+        {
+            _playback.Stop();
+            await _cat.SetPttAsync(false, CatPttEnabled);
+            IsTransmitting = false;
+            ApplyDriveToAlcMeter();
+        }
     }
 
     void OnClock(object? sender, EventArgs e)
@@ -3587,6 +3900,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
 
         if (TxEven != _timing.IsEvenSlot) return;
+
+        if (IsDxFoxMode)
+        {
+            _ = TransmitFoxAsync();
+            return;
+        }
+
+        if (IsDxHoundMode && (_holdCq || IsFreeTextCq()))
+        {
+            Status = "Hound mode — call the Fox, do not call CQ.";
+            return;
+        }
 
         if (_holdCq)
         {
@@ -3947,7 +4272,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
                 // Auto-seq returns the correct next macro when a transmitter answers.
                 // Double-click (EnableTxForStation) remains available as a manual override.
-                if (AutoSequence && TryAutoReplyToDecode(hit))
+                if (IsDxFoxMode)
+                {
+                    if (TryFoxObserve(hit))
+                        autoReplied = true;
+                }
+                else if (AutoSequence && TryAutoReplyToDecode(hit))
                     autoReplied = true;
             }
 
@@ -4056,6 +4386,17 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 return true;
             }
 
+            // Hound: Fox RR73 after our R+report — send 73 on the calling frequency.
+            if (IsDxHoundMode && qsoToken is Ft8QsoToken.Rr73)
+            {
+                if (!_seq.TryAdvanceFromDecode(hit.Message, _settings))
+                    _seq.SetManualPhase(QsoPhase.SendingSeventyThree, DxCall, DxGrid, Report);
+                RestoreHoundCallFrequency();
+                ApplySeqToUi(hit, $"{_seq.DxCall} RR73 → Tx {_seq.NextTxMessage(_settings)}");
+                PromptLogQso($"{_seq.DxCall} sent RR73 — review QSO");
+                return true;
+            }
+
             // They called 73/RR73 first while we were still on Tx1–Tx3 → log once, then Tx4 RR73.
             if (qsoToken is Ft8QsoToken.SeventyThree ||
                 (qsoToken is Ft8QsoToken.Rr73 &&
@@ -4096,8 +4437,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             }
 
             ApplySeqToUi(hit, $"{_seq.DxCall} → {_seq.Phase}: {_seq.NextTxMessage(_settings)}");
+            ApplyHoundFrequencies(hit);
             if (_seq.Phase == QsoPhase.Complete)
                 PromptLogQso("QSO complete");
+            if (_seq.Phase == QsoPhase.SendingSeventyThree && IsDxHoundMode)
+                PromptLogQso("Fox sent RR73 — review QSO");
             return true;
         }
 
@@ -4137,6 +4481,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             DxGrid = _seq.DxGrid;
 
         RxHz = hit.Hz;
+        ApplyHoundFrequencies(hit);
         EnsureInRxActivity(hit);
 
         string? next = _seq.NextTxMessage(_settings);
@@ -4289,7 +4634,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// <summary>Call of the station in a live directed QSO, or empty. Drives green rows in the activity panes.</summary>
     public string ActiveQsoCall => IsActiveDirectedQso() ? _seq.DxCall.Trim() : "";
 
-    void PushLocalTxDecode(string message)
+    void PushLocalTxDecode(string message, int? hz = null)
     {
         var parsed = Ft8MessageBuilder.Parse(message);
         // Flag / DxCall on Band Activity = transmitter. For our own TX that is MyCall —
@@ -4306,7 +4651,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             Utc = DateTime.UtcNow,
             Mode = Mode,
-            Hz = TxHz,
+            Hz = hz ?? TxHz,
             SnrDb = 0,
             Dt = 0,
             Message = $"→ {message}",
@@ -4436,6 +4781,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         bool isCq = (macro.Kind is TxMacroKind.Cq or TxMacroKind.Custom) &&
                     msg.StartsWith("CQ ", StringComparison.OrdinalIgnoreCase);
+        if (isCq && IsDxHoundMode)
+        {
+            Status = "Hound mode — call the Fox, do not call CQ.";
+            return;
+        }
 
         if (!EnableTx)
         {
@@ -4744,6 +5094,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     async Task TransmitMessageAsync(string message)
     {
+        if (IsDxFoxMode)
+        {
+            await TransmitFoxAsync();
+            return;
+        }
         if (IsTransmitting || IsTuning) return;
         IsTransmitting = true;
         _qsoStartUtc ??= DateTime.UtcNow;
@@ -4875,9 +5230,17 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 ? (TxHz is < 1400 or > 1600
                     ? $"  ⚠ Tx {TxHz} Hz is outside typical WSPR audio (use ~1400–1600)"
                     : "")
-                : (TxHz is < 500 or > 2500
-                    ? $"  ⚠ Tx {TxHz} Hz is outside typical FT8 activity (use ~1000–2000)"
-                    : "");
+                : IsDxFoxMode
+                    ? (TxHz is < 300 or > 900
+                        ? $"  ⚠ Fox Tx {TxHz} Hz should sit in 300–900"
+                        : "")
+                    : IsDxHoundMode
+                        ? (TxHz < 1000 && _seq.Phase is not QsoPhase.SentRogerReport
+                            ? $"  ⚠ Hound call Tx {TxHz} Hz should be 1000–4000"
+                            : "")
+                        : (TxHz is < 500 or > 2500
+                            ? $"  ⚠ Tx {TxHz} Hz is outside typical FT8 activity (use ~1000–2000)"
+                            : "");
             Status =
                 $"TX: {message} @ {TxHz} Hz → {_playback.ActiveDeviceName}  " +
                 $"mode {digiMode}  drive {_settings.TxDrivePercent}% peak {peak * playGain:0.00}  [{encName}]{txWarn}";
@@ -4886,8 +5249,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 $"drive={_settings.TxDrivePercent}% peak={peak * playGain:0.00} enc={encName} hold={holdSec:0.00}s");
 
             await HoldTxUntilAsync(holdSec, startSlot);
-            if (!wspr && IsSeventyThreeSignOff(message))
+            if (!wspr && !IsDxFoxMode && IsSeventyThreeSignOff(message))
                 EndQsoAfterSeventyThree();
+            if (!wspr && IsDxHoundMode &&
+                _seq.Phase is QsoPhase.SendingSeventyThree &&
+                IsSeventyThreeMessage(message))
+                RestoreHoundCallFrequency();
             // Only the first farewell opens the log — skip if DX already sent 73/RR73.
             if (!wspr &&
                 IsSeventyThreeMessage(message) &&

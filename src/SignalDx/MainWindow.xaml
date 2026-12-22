@@ -291,6 +291,14 @@
                     Style="{StaticResource AutoReplyToggleButton}" Margin="8,0,0,0"
                     Visibility="{Binding IsFtDigiMode, Converter={StaticResource BoolToVis}}"
                     ToolTip="Red = Auto reply ON (macros auto-advance). Blue = OFF (you pick macros yourself)."/>
+            <Button Command="{Binding ToggleDxHoundCommand}"
+                    Style="{StaticResource HoundToggleButton}" Margin="8,0,0,0"
+                    Visibility="{Binding IsFtDigiMode, Converter={StaticResource BoolToVis}}"
+                    ToolTip="Hound: work a Fox DXpedition. Call at 1000+ Hz, R+report on the Fox frequency, then 73. Red = ON."/>
+            <Button Command="{Binding ToggleDxFoxCommand}"
+                    Style="{StaticResource FoxToggleButton}" Margin="4,0,0,0"
+                    Visibility="{Binding IsFtDigiMode, Converter={StaticResource BoolToVis}}"
+                    ToolTip="Fox: run the DXpedition. TX 300–900 Hz, up to 5 streams. Red = ON."/>
             <CheckBox Content="Call alert" IsChecked="{Binding CallAlertEnabled}" Margin="16,0,0,0"
                       Visibility="{Binding IsFtDigiMode, Converter={StaticResource BoolToVis}}"
                       ToolTip="Play a sound when a station calls your callsign"/>
