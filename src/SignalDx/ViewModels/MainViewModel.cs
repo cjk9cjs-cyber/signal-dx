@@ -106,6 +106,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     DateTime? _qsoStartUtc;
     /// <summary>True after the log dialog was offered for the current QSO (either side's first 73).</summary>
     bool _qsoLogPrompted;
+    /// <summary>True after this station has transmitted 73 or RR73. Their reply must not start another farewell.</summary>
+    bool _signedOff;
     /// <summary>After Clear on RX Frequency, do not refill from Band Activity history.</summary>
     bool _rxHistorySuppressed;
     /// <summary>When true, every TX period sends CQ until a real grid reply arrives (or user picks a station).</summary>
@@ -249,6 +251,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ResetSeqCommand = new RelayCommand(() =>
         {
             _holdCq = false;
+            _signedOff = false;
             _seq.Reset();
             PhaseLabel = "Idle";
         });
@@ -430,6 +433,16 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ICommand HaltTxCommand { get; }
     public ICommand TuneCommand { get; }
     public ICommand SaveSettingsCommand { get; }
+
+    bool _settingsSaveNeeded;
+    /// <summary>True after a Settings edit until Save is clicked. Drives the Save button alert color.</summary>
+    public bool SettingsSaveNeeded
+    {
+        get => _settingsSaveNeeded;
+        private set => SetField(ref _settingsSaveNeeded, value);
+    }
+
+    public void NoteSettingsEdited() => SettingsSaveNeeded = true;
     public ICommand OpenSettingsCommand { get; }
     public ICommand ConnectCatCommand { get; }
     public ICommand DisconnectCatCommand { get; }
@@ -2262,6 +2275,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             }
             else
             {
+                _signedOff = false;
                 _seq.ArmFromDecode(hit.Message, _settings, Report);
                 // <...> and some directed-CQ forms leave the sequencer on a stale/empty call —
                 // force the UI DxCall (resolved hash or typed) so double-click can still arm.
@@ -3627,6 +3641,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _manualTxOverride = false;
         _cqSessionUtc = DateTime.UtcNow;
         _qsoLogPrompted = false;
+        _signedOff = false;
         _deferTxUntilDecode = false;
         _seq.StartCq();
         PhaseLabel = _seq.Phase.ToString();
@@ -4355,6 +4370,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (TryAcceptCqReply(hit))
             {
                 _holdCq = false;
+                _signedOff = false;
                 Report = FormatSnr(hit.SnrDb);
                 _seq.Report = Report;
                 _seq.StartCq();
@@ -4387,6 +4403,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             var parts = Ft8MessageBuilder.UnwrapHashedTokens(hit.Message)
                 .Split(' ', StringSplitOptions.RemoveEmptyEntries);
             string their = parts.Length >= 2 ? parts[1] : DxCall;
+
+            // We already transmitted 73/RR73. Their reply ends the QSO — do not send another farewell.
+            if (AutoSequencer.FarewellAlreadySent(_seq.Phase, _signedOff) &&
+                _seq.Phase is not (QsoPhase.Sent73 or QsoPhase.SendingSeventyThree))
+            {
+                _seq.MarkComplete();
+                EnableTx = false;
+                _deferTxUntilDecode = false;
+                PhaseLabel = _seq.Phase.ToString();
+                Status = $"QSO complete with {_seq.DxCall}";
+                return true;
+            }
 
             // Already queued/sent RR73 or plain 73 — reciprocal farewell ends the call.
             // Do not reopen the log window (first 73 already did).
@@ -4463,6 +4491,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             (_seq.Phase is QsoPhase.Idle or QsoPhase.Complete) &&
             LooksLikeIncomingCall(hit))
         {
+            _signedOff = false;
             Report = FormatSnr(hit.SnrDb);
             _seq.ArmFromDecode(hit.Message, _settings, Report);
             if (string.IsNullOrWhiteSpace(_seq.DxCall))
@@ -4970,6 +4999,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _holdCq = false;
         _manualTxOverride = false;
         _qsoLogPrompted = false;
+        _signedOff = false;
         _qsoStartUtc = DateTime.UtcNow;
         _seq.StartWorking(call, grid, Report, forceRestart: true);
         PhaseLabel = _seq.Phase.ToString();
@@ -5262,7 +5292,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
             await HoldTxUntilAsync(holdSec, startSlot);
             if (!wspr && !IsDxFoxMode && IsSeventyThreeSignOff(message))
+            {
+                _signedOff = true;
                 EndQsoAfterSeventyThree();
+            }
             if (!wspr && IsDxHoundMode &&
                 _seq.Phase is QsoPhase.SendingSeventyThree &&
                 IsSeventyThreeMessage(message))
@@ -6067,6 +6100,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _external.Configure(_settings);
         if (_settings.CatBackend != CatBackend.None)
             await ConnectCatAsync();
+        SettingsSaveNeeded = false;
         Status = "Settings saved.";
     }
 

@@ -31,7 +31,7 @@ Do these in order before you go on the air.
 
 1. Open Signal DX.
 2. On the main toolbar set **My Call** and **Grid** (4- or 6-character Maidenhead). Use the 6-character grid if you know it: a 4-character grid covers about 70 × 70 km and can span two states, so your own state label and TX rows can come out wrong.
-3. Optionally open **Settings** → confirm call/grid, then **Save**.
+3. Optionally open **Settings** → confirm call/grid, then **Save**. The Save button turns orange after a settings change until you click Save.
 
 ### B. Audio (RX and TX)
 
