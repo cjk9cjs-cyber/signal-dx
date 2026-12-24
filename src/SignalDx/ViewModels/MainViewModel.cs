@@ -443,6 +443,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     }
 
     public void NoteSettingsEdited() => SettingsSaveNeeded = true;
+
+    public void SetSettingsSaveNeeded(bool needed) => SettingsSaveNeeded = needed;
     public ICommand OpenSettingsCommand { get; }
     public ICommand ConnectCatCommand { get; }
     public ICommand DisconnectCatCommand { get; }
@@ -1609,6 +1611,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         get => _settings.WaterfallPalette;
         set
         {
+            if (string.Equals(_settings.WaterfallPalette, value, StringComparison.Ordinal))
+                return;
             _settings.WaterfallPalette = value;
             Raise();
             ApplyWaterfallPalette();
@@ -2576,7 +2580,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set
         {
             if (Enum.TryParse(value, out CatBackend b))
+            {
+                if (_settings.CatBackend == b) return;
                 _settings.CatBackend = b;
+            }
             Raise();
         }
     }
@@ -2626,6 +2633,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         get => _selectedHamlibModelIndex;
         set
         {
+            if (_selectedHamlibModelIndex == value) return;
             _selectedHamlibModelIndex = value;
             if (value >= 0 && value < _hamlibModels.Count)
             {
@@ -2689,6 +2697,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             // Persist bare COMx / host, keep friendly labels only in the UI list.
             string port = HamlibRigctldLauncher.ExtractPort(value ?? "");
+            if (port.Equals(_settings.HamlibDevice, StringComparison.OrdinalIgnoreCase) &&
+                port.Equals(_settings.CatComPort, StringComparison.OrdinalIgnoreCase))
+                return;
             _settings.HamlibDevice = port;
             _settings.CatComPort = port;
             Raise();
@@ -3658,10 +3669,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         string next = DxExpedition.Normalize(mode);
         string prev = DxExpedition.Normalize(_settings.DxExpeditionMode);
         if (prev == next)
-        {
-            RaiseDxExpeditionUi();
             return;
-        }
 
         _settings.DxExpeditionMode = next;
         _fox.Clear();
