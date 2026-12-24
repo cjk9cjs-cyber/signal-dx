@@ -47,6 +47,36 @@ public class WsjtxUdpEndpointTests
         Assert.Equal(1234u, got.Hz);
     }
 
+    [Fact]
+    public async Task CompanionLogger_ReceivesGridTrackerReplyOnSendSocket()
+    {
+        using var gridTracker = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        int port = ((IPEndPoint)gridTracker.Client.LocalEndPoint!).Port;
+        using var companion = new WsjtxUdpLogger("127.0.0.1", port, acceptReplies: true, replyBindHost: "127.0.0.1");
+        var received = new TaskCompletionSource<WsjtxReply>(TaskCreationOptions.RunContinuationsAsynchronously);
+        companion.ReplyReceived += r => received.TrySetResult(r);
+
+        companion.SendDecode(new SignalDx.Models.DecodeHit
+        {
+            Utc = new DateTime(2026, 12, 24, 17, 2, 0, DateTimeKind.Utc),
+            Mode = "FT8",
+            Hz = 1500,
+            SnrDb = -11,
+            Dt = 0.2,
+            Message = "CQ K1ABC FN42",
+            DxCall = "K1ABC",
+            IsNew = true,
+        });
+        var decode = await gridTracker.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(3));
+
+        byte[] reply = BuildReply("SignalDX", 61320000, -11, 0.2, 1500, "~", "CQ K1ABC FN42");
+        await gridTracker.SendAsync(reply, reply.Length, decode.RemoteEndPoint);
+
+        var got = await received.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.Equal("CQ K1ABC FN42", got.Message);
+        Assert.Equal(1500u, got.Hz);
+    }
+
     static byte[] BuildReply(string id, uint timeMs, int snr, double dt, uint hz, string mode, string message)
     {
         using var ms = new MemoryStream();

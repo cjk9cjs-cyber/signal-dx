@@ -50,7 +50,14 @@ public sealed class ExternalLogRouter : IDisposable
                 string companionHost = string.IsNullOrWhiteSpace(settings.UdpCompanionHost)
                     ? "127.0.0.1"
                     : settings.UdpCompanionHost;
-                _companion = new WsjtxUdpLogger(companionHost, settings.UdpCompanionPort);
+                // GridTracker replies to the socket that sent the decode, not to the Reply port.
+                _companion = new WsjtxUdpLogger(
+                    companionHost,
+                    settings.UdpCompanionPort,
+                    settings.UdpReplyEnabled,
+                    settings.UdpReplyHost);
+                if (settings.UdpReplyEnabled)
+                    _companion.ReplyReceived += r => ReplyReceived?.Invoke(r);
                 _companion.SendHeartbeat();
                 StatusChanged?.Invoke($"UDP companion → {companionHost}:{settings.UdpCompanionPort}");
             }

@@ -270,7 +270,7 @@
                   <TextBox Width="70" Text="{Binding UdpCompanionPort, UpdateSourceTrigger=PropertyChanged}"/>
                 </WrapPanel>
                 <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
-                           Text="Use this when GridTracker or a logger already owns the first port and a second app needs its own IP and port. Leave it off if one app is enough."/>
+                           Text="Use this when GridTracker or a logger already owns the first port and a second app needs its own IP and port. GridTracker replies to this socket, so Accept Reply must be on for a Call Roster click. Leave it off if one app is enough."/>
               </StackPanel>
             </Border>
 
