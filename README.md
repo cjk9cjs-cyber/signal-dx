@@ -14,7 +14,7 @@ In the app: toolbar **How-to**, or **Settings → About**.
 - [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (developers only — the installer is self-contained)
 - **Installed build** ships JTDX decode, WSJT-X `ft8code`, and Hamlib CAT tools under `Tools\`
 - Optional: [Ham Radio Deluxe](https://www.hamradiodeluxe.com/) Rig Control if you prefer HRD CAT instead of Hamlib
-- Optional: Log4OM / Logger32 / Cloudlog bridge listening for WSJT-X UDP
+- Optional: GridTracker, Log4OM, Logger32, or Cloudlog listening for WSJT-X UDP
 
 ## Run
 
@@ -58,7 +58,7 @@ Output: `artifacts\installer\SignalDx-<version>-Setup.exe`
 | CAT | Hamlib TCP (`rigctld`), Kenwood serial, Yaesu serial; dial + PTT |
 | Local log | JSON under `%LocalAppData%\SignalDx\` |
 | ADIF | Append file + full export dialog |
-| WSJT-X UDP | Heartbeat, QSO Logged (5), Logged ADIF (12) for external loggers |
+| WSJT-X UDP | Heartbeat, Status, Decode, QSO Logged, Logged ADIF for GridTracker and external loggers |
 | Club Log / QRZ | Optional realtime / API upload on Log QSO |
 
 ## Settings
@@ -66,7 +66,7 @@ Output: `artifacts\installer\SignalDx-<version>-Setup.exe`
 Open **Settings** from the main window for:
 
 - **Hamlib / CAT** — model, device, `rigctld`, connect/PTT/mode/freq
-- **Logbooks** — WSJT-X UDP, ADIF path, Club Log, QRZ
+- **External Connections** — WSJT-X UDP IP and ports for GridTracker, JTAlert, and loggers, plus ADIF, Club Log, QRZ, and LoTW
 - **Display** — Light or Dark console theme (Dark is the default). The switch applies immediately and is saved.
 - **Decoder** — path to `jtdxjt9.exe` and decode depth (1–3)
 - **DX Expedition** — None / Hound / Fox, Hound TX frequency control, Fox stream count (1–5)
@@ -99,7 +99,7 @@ HRD is **not** a Hamlib radio — Signal DX adds it as virtual model **9999** (`
 
 ### External logbooks
 
-On **Log QSO**, Signal DX can append ADIF, broadcast WSJT-X UDP (`127.0.0.1:2237`), and optionally upload to Club Log / QRZ.
+On **Log QSO**, Signal DX can append ADIF, broadcast WSJT-X UDP to the IP and port in **Settings → External Connections** (default `127.0.0.1:2237`), and optionally upload to Club Log / QRZ.
 
 ## Notes
 

@@ -83,16 +83,19 @@ Useful CAT options:
 
 ### F. Logging (optional but recommended)
 
-**Settings → Logbooks:**
+**Settings → External Connections:**
 
 | Option | Purpose |
 |--------|---------|
-| **UDP logging** | WSJT-X-compatible UDP (default `127.0.0.1:2237`) for Log4OM, Logger32, Cloudlog, companion apps, etc. |
-| **LoTW upload** | Sign each QSO with TrustedQSL (`tqsl.exe`) and upload to ARRL Logbook of the World. Set under **Settings → Logbooks → LoTW**. |
+| **UDP IP / port** | Where Signal DX sends WSJT-X UDP (default `127.0.0.1:2237`). GridTracker **Receive UDP Messages** must use the same IP and port. |
+| **Status and Decode** | Lets GridTracker and similar apps follow the dial, mode, and decodes |
+| **Reply IP / port** | Accept a click from GridTracker to work a station. `127.0.0.1` is this PC only; `0.0.0.0` accepts the LAN |
+| **Second UDP destination** | Optional extra IP and port when another app needs its own stream |
+| **LoTW upload** | Sign each QSO with TrustedQSL (`tqsl.exe`) and upload to ARRL Logbook of the World. Set under **Settings → External Connections → LoTW**. |
 | **ADIF append** | Append each logged QSO to a `.adi` file |
 | **PSK Reporter** | Spot decoded stations (FT8/FT4/WSPR) |
 | **WSPRnet** | Upload WSPR spots when in WSPR-2 (`Upload spots` on the WSPR toolbar) |
-| **Club Log / QRZ** | Upload on **Log QSO**. Club Log needs an API token from clublog.org **Settings → API** (paste the `cl_…` secret under **Settings → Logbooks**). QRZ can also look up DX when you select activity |
+| **Club Log / QRZ** | Upload on **Log QSO**. Club Log needs an API token from clublog.org **Settings → API** (paste the `cl_…` secret under **Settings → External Connections**). QRZ can also look up DX when you select activity |
 
 Local QSO history is stored under `%LocalAppData%\SignalDx\`. Use **Export ADIF** anytime for a full file.
 
@@ -106,9 +109,9 @@ Local QSO history is stored under `%LocalAppData%\SignalDx\`. Use **Export ADIF*
 
 **Settings → Continents** — check NA, SA, EU, AF, AS, OC, or AN to ignore that whole continent (same hide / no-alert / no-auto-reply behavior).
 
-### G1a. Companion apps (JTAlert-style)
+### G1a. External Connections (GridTracker, JTAlert, loggers)
 
-With **Send Status and Decode packets** on, Signal DX sends the WSJT-X Status and Decode messages to `127.0.0.1:2237`, so companion apps can follow the dial, mode, and decodes. A companion app can send **Reply** packets to `127.0.0.1:2238` to work a station, the same as double-clicking it in Band Activity. The Reply port only accepts packets from this PC. Change either port under **Settings → Logbooks → WSJT-X UDP**. To also send to a companion app while your logger keeps its own port, tick **Also send Heartbeat, Status and Decode to a companion app** and set the companion port (default 2237).
+Open **Settings → External Connections**. Set the UDP **IP** and **Port** to match the other program. For GridTracker on this PC the defaults are `127.0.0.1` and `2237`; in GridTracker use **Settings → General → Receive UDP Messages** with that same IP and port. Turn on **Send Status and Decode packets** so the map and Call Roster follow the band. Turn on **Accept Reply packets** so a Call Roster click works the station, the same as double-clicking it in Band Activity. GridTracker sends that Reply back to the port Signal DX sent from. The extra **Reply IP** / **Reply port** is for apps that send Reply to a fixed port (default `127.0.0.1:2238`). `127.0.0.1` accepts this PC only; set Reply IP to `0.0.0.0` to accept replies from another computer on the LAN. For several apps at once, set the UDP IP to a multicast address such as `224.0.0.73` or `239.255.0.0` and tick **Multicast** in GridTracker. To feed a second app on its own port, use **Second UDP destination**. Click **Save** after changing an IP or port.
 
 ### G2. Back up your settings (before a reinstall)
 
@@ -267,7 +270,7 @@ On **Log QSO**, Signal DX can:
 | State label looks wrong | Set your Grid to 6 characters; state lines can fall inside a 4-character square. A vanity prefix (KH6, KL, …) follows CALL3 / the decoded grid when that grid is in a US state |
 | WSPR then FT8 keys CQ alone | Leaving WSPR disables Enable TX (2.12+); turn Enable TX on only when ready |
 | CAT won’t connect | Correct COM/baud; Start rigctld; or HRD Rig Control already running for HRD |
-| UDP logger quiet | UDP enabled; logger listening on `127.0.0.1:2237`; fire a test **Log QSO** |
+| UDP app quiet | **Settings → External Connections**: UDP enabled; IP and port match GridTracker or the logger; fire a test **Log QSO** |
 
 ---
 

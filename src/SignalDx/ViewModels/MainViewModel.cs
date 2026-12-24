@@ -2772,6 +2772,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set { _settings.UdpCompanionEnabled = value; Raise(); }
     }
 
+    public string UdpCompanionHost
+    {
+        get => _settings.UdpCompanionHost;
+        set { _settings.UdpCompanionHost = value; Raise(); }
+    }
+
     public int UdpCompanionPort
     {
         get => _settings.UdpCompanionPort;
@@ -2782,6 +2788,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         get => _settings.UdpReplyEnabled;
         set { _settings.UdpReplyEnabled = value; Raise(); }
+    }
+
+    public string UdpReplyHost
+    {
+        get => _settings.UdpReplyHost;
+        set { _settings.UdpReplyHost = value; Raise(); }
     }
 
     public int UdpReplyPort
@@ -5415,7 +5427,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             QrzInfoText = string.IsNullOrWhiteSpace(msg) ? $"QRZ: {call}" : msg;
             if (msg.Contains("username/password", StringComparison.OrdinalIgnoreCase))
-                Status = "Set QRZ username/password in Settings → Logbooks for call lookup";
+                Status = "Set QRZ username/password in Settings → External Connections for call lookup";
         }
     }
 
@@ -5993,7 +6005,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         if (_exportSelection.Count == 0)
         {
-            Status = "Select one or more QSOs in Settings → Logbooks first.";
+            Status = "Select one or more QSOs in Settings → External Connections first.";
             return;
         }
 
