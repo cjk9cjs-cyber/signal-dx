@@ -4,7 +4,7 @@
         xmlns:helpers="clr-namespace:SignalDx.Helpers"
         Title="Signal DX Digi Decoder — Settings"
         Icon="Assets/SignalDx.ico"
-        Width="920" Height="640"
+        Width="980" Height="640"
         MinWidth="640" MinHeight="420"
         ResizeMode="CanResizeWithGrip"
         WindowStartupLocation="CenterOwner"
@@ -221,38 +221,56 @@
         </ScrollViewer>
       </TabItem>
 
-      <!-- Logbooks -->
-      <TabItem Header="Logbooks">
+      <!-- External Connections -->
+      <TabItem Header="External Connections">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
           <StackPanel>
             <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1" Padding="12" Margin="0,0,0,12">
               <StackPanel>
-                <TextBlock Text="WSJT-X UDP (Log4OM, Logger32, HRD, …)" FontWeight="SemiBold"
+                <TextBlock Text="WSJT-X UDP (GridTracker, JTAlert, Log4OM, …)" FontWeight="SemiBold"
                            Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
-                <WrapPanel>
-                  <CheckBox Content="Enable UDP logging" IsChecked="{Binding UdpLogEnabled}"/>
-                  <Label Content="Host" Margin="16,0,0,0"/>
-                  <TextBox Width="140" Text="{Binding UdpLogHost, UpdateSourceTrigger=PropertyChanged}"/>
-                  <Label Content="Port" Margin="8,0,0,0"/>
-                  <TextBox Width="70" Text="{Binding UdpLogPort, UpdateSourceTrigger=PropertyChanged}"/>
+                <CheckBox Content="Enable UDP to external apps" IsChecked="{Binding UdpLogEnabled}" Margin="0,0,0,8"/>
+                <WrapPanel Margin="0,0,0,8">
+                  <Label Content="IP"/>
+                  <TextBox Width="160" Text="{Binding UdpLogHost, UpdateSourceTrigger=PropertyChanged}"
+                           ToolTip="Where Signal DX sends WSJT-X UDP. Same PC: 127.0.0.1. Multicast: 224.0.0.73 or 239.255.0.0"/>
+                  <Label Content="Port" Margin="12,0,0,0"/>
+                  <TextBox Width="70" Text="{Binding UdpLogPort, UpdateSourceTrigger=PropertyChanged}"
+                           ToolTip="Must match the receive port in GridTracker or the logger (default 2237)"/>
                 </WrapPanel>
-                <CheckBox Content="Send Status and Decode packets (for companion apps)" Margin="0,8,0,0"
+                <CheckBox Content="Send Status and Decode packets (GridTracker map and Call Roster)" Margin="0,0,0,8"
                           IsChecked="{Binding UdpStatusDecodeEnabled}"/>
-                <WrapPanel Margin="0,8,0,0">
-                  <CheckBox Content="Accept Reply packets (double-click from a companion app)"
-                            IsChecked="{Binding UdpReplyEnabled}"/>
-                  <Label Content="Reply port" Margin="16,0,0,0"/>
-                  <TextBox Width="70" Text="{Binding UdpReplyPort, UpdateSourceTrigger=PropertyChanged}"/>
+                <CheckBox Content="Accept Reply packets (click a call in GridTracker to work it)"
+                          IsChecked="{Binding UdpReplyEnabled}" Margin="0,0,0,8"/>
+                <WrapPanel Margin="0,0,0,8">
+                  <Label Content="Reply IP"/>
+                  <TextBox Width="160" Text="{Binding UdpReplyHost, UpdateSourceTrigger=PropertyChanged}"
+                           ToolTip="127.0.0.1 accepts replies from this PC only. 0.0.0.0 accepts replies from the LAN."/>
+                  <Label Content="Reply port" Margin="12,0,0,0"/>
+                  <TextBox Width="70" Text="{Binding UdpReplyPort, UpdateSourceTrigger=PropertyChanged}"
+                           ToolTip="Extra listen port for apps that send Reply to a fixed port. GridTracker replies to the port Signal DX sent from."/>
                 </WrapPanel>
-                <WrapPanel Margin="0,8,0,0">
-                  <CheckBox Content="Also send Heartbeat, Status and Decode to a companion app on 127.0.0.1"
-                            IsChecked="{Binding UdpCompanionEnabled}"/>
-                  <Label Content="Companion port" Margin="16,0,0,0"/>
+                <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
+                           Text="GridTracker: Settings → General → Receive UDP Messages. Set the same IP and port as above (default 127.0.0.1 and 2237). Turn on Status and Decode, and Accept Reply, so the map follows the band and a Call Roster click works a station. For a multicast address, tick Multicast in GridTracker. Click Save after changing IP or ports."/>
+              </StackPanel>
+            </Border>
+
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1" Padding="12" Margin="0,0,0,12">
+              <StackPanel>
+                <TextBlock Text="Second UDP destination" FontWeight="SemiBold"
+                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
+                <CheckBox Content="Also send Heartbeat, Status and Decode to another app"
+                          IsChecked="{Binding UdpCompanionEnabled}" Margin="0,0,0,8"/>
+                <WrapPanel>
+                  <Label Content="IP"/>
+                  <TextBox Width="160" Text="{Binding UdpCompanionHost, UpdateSourceTrigger=PropertyChanged}"/>
+                  <Label Content="Port" Margin="12,0,0,0"/>
                   <TextBox Width="70" Text="{Binding UdpCompanionPort, UpdateSourceTrigger=PropertyChanged}"/>
                 </WrapPanel>
                 <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
-                           Text="Sends Heartbeat, QSO Logged, and Logged ADIF packets compatible with WSJT-X/JTDX listeners. Status and Decode packets let companion apps follow the dial, mode, and decodes."/>
+                           Text="Use this when GridTracker or a logger already owns the first port and a second app needs its own IP and port. GridTracker replies to this socket, so Accept Reply must be on for a Call Roster click. Leave it off if one app is enough."/>
               </StackPanel>
             </Border>
 
