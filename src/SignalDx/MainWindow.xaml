@@ -161,7 +161,8 @@
             <Label Content="My Call"/>
             <TextBox Width="90" Text="{Binding MyCall, UpdateSourceTrigger=PropertyChanged}"/>
             <Label Content="Grid" Margin="8,0,0,0"/>
-            <TextBox Width="60" Text="{Binding MyGrid, UpdateSourceTrigger=PropertyChanged}"/>
+            <TextBox Width="78" Text="{Binding MyGrid, UpdateSourceTrigger=PropertyChanged}"
+                     ToolTip="Your Maidenhead grid (4, 6, or 8 characters)"/>
             <Label Content="Mode" Margin="8,0,0,0"/>
             <ComboBox Width="70" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}"/>
             <Label Content="Band" Margin="8,0,0,0"/>
@@ -195,8 +196,9 @@
                    Foreground="{DynamicResource WorkingCallBrush}" CaretBrush="{DynamicResource WorkingCallBrush}"
                    ToolTip="Type a callsign for macros, or pick from Band/RX. Click Apply in TX MACROS to load it."/>
           <Label Content="Grid" Margin="8,0,0,0"/>
-          <TextBox Width="60" Text="{Binding DxGrid, UpdateSourceTrigger=PropertyChanged}"
-                   CharacterCasing="Upper"/>
+          <TextBox Width="78" Text="{Binding DxGrid, UpdateSourceTrigger=PropertyChanged}"
+                   CharacterCasing="Upper"
+                   ToolTip="DX Maidenhead grid (4, 6, or 8 characters)"/>
           <Label Content="Rpt" Margin="8,0,0,0"/>
           <TextBox Width="50" Text="{Binding Report, UpdateSourceTrigger=PropertyChanged}"/>
           <Button Content="QRZ" Command="{Binding LookupQrzCommand}" Margin="8,0,0,0"
@@ -624,10 +626,10 @@
               <Button DockPanel.Dock="Right" Content="Apply" Command="{Binding ApplyManualDxCommand}"
                       Padding="10,2" Margin="6,0,0,0"
                       ToolTip="Load typed callsign into macros (Tx1) and free-text"/>
-              <TextBox Width="70" DockPanel.Dock="Right" Margin="6,0,0,0"
+              <TextBox Width="78" DockPanel.Dock="Right" Margin="6,0,0,0"
                        Text="{Binding DxGrid, UpdateSourceTrigger=PropertyChanged}"
                        CharacterCasing="Upper"
-                       ToolTip="Optional DX grid"/>
+                       ToolTip="Optional DX grid (4, 6, or 8 characters)"/>
               <Label DockPanel.Dock="Right" Content="Grid" VerticalAlignment="Center" Padding="0,0,4,0"/>
               <TextBox Text="{Binding DxCall, UpdateSourceTrigger=PropertyChanged}"
                        CharacterCasing="Upper"
