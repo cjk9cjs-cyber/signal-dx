@@ -22,8 +22,22 @@
         <TextBlock Text="{Binding CatStatus}" Foreground="{DynamicResource GoodBrush}"
                    VerticalAlignment="Center" TextWrapping="Wrap"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-          <Button Content="Save" Command="{Binding SaveSettingsCommand}" Style="{StaticResource AccentButton}"
-                  IsDefault="True" MinWidth="90"/>
+          <Button Content="Save" Command="{Binding SaveSettingsCommand}" IsDefault="True" MinWidth="90"
+                  ToolTip="Save settings">
+            <Button.Style>
+              <Style TargetType="Button" BasedOn="{StaticResource AccentButton}">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding SettingsSaveNeeded}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource WarnBrush}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource WarnBrush}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource WhiteTextBrush}"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                    <Setter Property="ToolTip" Value="Settings changed — click Save"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Button.Style>
+          </Button>
           <Button Content="Close" Click="Close_Click" IsCancel="True" MinWidth="90" Margin="0"/>
         </StackPanel>
       </DockPanel>
