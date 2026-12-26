@@ -5911,9 +5911,42 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         Log.Insert(0, entry);
         _workedCalls.Add(entry.DxCall);
         RefreshWorkedFlagsInActivity();
-        await _external.PublishAsync(entry, _settings);
+        var lotw = await _external.PublishAsync(entry, _settings);
         FinishQsoSession();
+        if (lotw.Attempted && !lotw.Ok)
+        {
+            await OfferLotwResendAsync(entry, lotw.Message);
+            return;
+        }
+
         Status = $"Logged {entry.DxCall}";
+    }
+
+    async Task OfferLotwResendAsync(QsoEntry entry, string reason)
+    {
+        string detail = string.IsNullOrWhiteSpace(reason) ? "LoTW did not confirm the upload." : reason.Trim();
+        while (true)
+        {
+            Status = $"Logged {entry.DxCall} — LoTW not sent";
+            var answer = MessageBox.Show(
+                $"LoTW did not upload {entry.DxCall}.\n\n{detail}\n\n" +
+                "The QSO is saved in Signal DX. Resend it to LoTW now?",
+                "LoTW upload",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (answer != MessageBoxResult.Yes)
+                return;
+
+            Status = $"Resending {entry.DxCall} to LoTW…";
+            var (ok, msg) = await _external.UploadLotwAsync(entry, _settings, forceResend: true);
+            if (ok)
+            {
+                Status = $"Logged {entry.DxCall} — LoTW resent";
+                return;
+            }
+
+            detail = string.IsNullOrWhiteSpace(msg) ? "LoTW did not confirm the upload." : msg.Trim();
+        }
     }
 
     void RefreshWorkedFlagsInActivity()

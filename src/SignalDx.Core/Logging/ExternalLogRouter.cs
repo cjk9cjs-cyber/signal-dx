@@ -157,7 +157,8 @@ public sealed class ExternalLogRouter : IDisposable
         }
     }
 
-    public async Task PublishAsync(QsoEntry qso, StationSettings settings, CancellationToken ct = default)
+    public async Task<(bool Attempted, bool Ok, string Message)> PublishAsync(
+        QsoEntry qso, StationSettings settings, CancellationToken ct = default)
     {
         var notes = new List<string>();
 
@@ -206,15 +207,25 @@ public sealed class ExternalLogRouter : IDisposable
             notes.Add(ok ? "QRZ" : msg);
         }
 
+        bool lotwAttempted = false;
+        bool lotwOk = true;
+        string lotwMessage = "";
         if (settings.LotwEnabled)
         {
-            var (ok, msg) = await _lotw.UploadAsync(
-                qso, settings.LotwTqslPath, settings.LotwStationLocation, ct).ConfigureAwait(false);
+            lotwAttempted = true;
+            var (ok, msg) = await UploadLotwAsync(qso, settings, ct).ConfigureAwait(false);
+            lotwOk = ok;
+            lotwMessage = msg;
             notes.Add(ok ? "LoTW" : msg);
         }
 
         StatusChanged?.Invoke("External log: " + string.Join(", ", notes));
+        return (lotwAttempted, lotwOk, lotwMessage);
     }
+
+    public Task<(bool Ok, string Message)> UploadLotwAsync(
+        QsoEntry qso, StationSettings settings, CancellationToken ct = default, bool forceResend = false) =>
+        _lotw.UploadAsync(qso, settings.LotwTqslPath, settings.LotwStationLocation, ct, forceResend);
 
     public void Dispose()
     {

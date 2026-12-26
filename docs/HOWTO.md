@@ -91,7 +91,7 @@ Useful CAT options:
 | **Status and Decode** | Lets GridTracker and similar apps follow the dial, mode, and decodes |
 | **Reply IP / port** | Accept a click from GridTracker to work a station. `127.0.0.1` is this PC only; `0.0.0.0` accepts the LAN |
 | **Second UDP destination** | Optional extra IP and port when another app needs its own stream |
-| **LoTW upload** | Sign each QSO with TrustedQSL (`tqsl.exe`) and upload to ARRL Logbook of the World. Set under **Settings → External Connections → LoTW**. |
+| **LoTW upload** | Sign each QSO with TrustedQSL (`tqsl.exe`) and upload to ARRL Logbook of the World. Set under **Settings → External Connections → LoTW**. If the automatic upload fails or LoTW does not accept it, Signal DX pops up the reason and offers **Resend**. |
 | **ADIF append** | Append each logged QSO to a `.adi` file |
 | **PSK Reporter** | Spot decoded stations (FT8/FT4/WSPR) |
 | **WSPRnet** | Upload WSPR spots when in WSPR-2 (`Upload spots` on the WSPR toolbar) |
