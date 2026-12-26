@@ -477,9 +477,11 @@
                   <Label Grid.Row="1" Grid.Column="0" Content="Depth"/>
                   <TextBox Grid.Row="1" Grid.Column="1" Margin="0,0,12,0"
                            Text="{Binding JtdxDecodeDepth, UpdateSourceTrigger=PropertyChanged}"
-                           ToolTip="jtdxjt9 -d depth (1–3)"/>
+                           ToolTip="How hard the decoder works on each slot. 1 is fastest, 3 is deepest. Default is 3."/>
                 </Grid>
                 <TextBlock Margin="0,10,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
+                           Text="Depth is how hard the FT8/FT4 decoder works on each time slot. 1 is the fastest and lightest pass. 2 tries harder. 3 is the deepest setting: it spends more time on weak or crowded signals, so a slot can take longer to finish. Default is 3. Use 3 unless decode is running late on a slow PC; then drop to 2 or 1."/>
+                <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                            Text="The Windows installer ships jtdxjt9 under Tools\JTDX (plus WSJT ft8code and Hamlib). Find uses the bundled copy first, then any system install. Start Monitor so a full slot of audio is buffered. HRD is not bundled — pick Ham Radio Deluxe as CAT backend if you already run HRD Rig Control."/>
               </StackPanel>
             </Border>
