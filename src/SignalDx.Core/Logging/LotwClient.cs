@@ -24,7 +24,8 @@ public sealed class LotwClient
     }
 
     public async Task<(bool Ok, string Message)> UploadAsync(
-        QsoEntry qso, string tqslPath, string stationLocation, CancellationToken ct = default)
+        QsoEntry qso, string tqslPath, string stationLocation, CancellationToken ct = default,
+        bool forceResend = false)
     {
         if (string.IsNullOrWhiteSpace(stationLocation))
             return (false, "LoTW station location missing");
@@ -41,7 +42,8 @@ public sealed class LotwClient
             await File.WriteAllTextAsync(adi, AdifExporter.ToFile(new[] { qso }), Encoding.UTF8, ct)
                 .ConfigureAwait(false);
 
-            var (signed, detail) = await SignAsync(exe, stationLocation, adi, tq8, ct).ConfigureAwait(false);
+            var (signed, detail) = await SignAsync(exe, stationLocation, adi, tq8, ct, forceResend)
+                .ConfigureAwait(false);
             if (!signed || !File.Exists(tq8))
                 return (false, "LoTW sign failed: " + detail);
 
@@ -50,11 +52,7 @@ public sealed class LotwClient
             using var form = new MultipartFormDataContent { { file, "upfile", "qso.tq8" } };
             using var resp = await Http.PostAsync(UploadUrl, form, ct).ConfigureAwait(false);
             string body = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-            if (!resp.IsSuccessStatusCode)
-                return (false, $"LoTW HTTP {(int)resp.StatusCode}: {Summarize(body)}");
-            if (body.Contains("error", StringComparison.OrdinalIgnoreCase))
-                return (false, "LoTW: " + Summarize(body));
-            return (true, "LoTW OK");
+            return InterpretUploadResponse((int)resp.StatusCode, body);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -67,8 +65,35 @@ public sealed class LotwClient
         }
     }
 
+    /// <summary>
+    /// LoTW returns HTML with <c>&lt;!-- .UPL. accepted --&gt;</c> or <c>rejected</c>.
+    /// HTTP success alone does not mean the QSO was accepted.
+    /// </summary>
+    public static (bool Ok, string Message) InterpretUploadResponse(int statusCode, string body)
+    {
+        body ??= "";
+        var status = Regex.Match(body, @"<!--\s*\.UPL\.\s*([^-]+?)\s*-->", RegexOptions.IgnoreCase);
+        var message = Regex.Match(body, @"<!--\s*\.UPLMESSAGE\.\s*(.+?)\s*-->",
+            RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        string detail = message.Success ? Summarize(message.Groups[1].Value) : Summarize(body);
+
+        if (status.Success &&
+            status.Groups[1].Value.Trim().Equals("accepted", StringComparison.OrdinalIgnoreCase))
+            return (true, "LoTW OK");
+
+        if (status.Success)
+            return (false, string.IsNullOrWhiteSpace(detail) ? "LoTW rejected the upload" : "LoTW: " + detail);
+
+        if (statusCode is < 200 or > 299)
+            return (false, $"LoTW HTTP {statusCode}: {detail}");
+
+        return (false, string.IsNullOrWhiteSpace(detail)
+            ? "LoTW did not confirm the upload"
+            : "LoTW: " + detail);
+    }
+
     static async Task<(bool Ok, string Detail)> SignAsync(
-        string exe, string location, string adi, string tq8, CancellationToken ct)
+        string exe, string location, string adi, string tq8, CancellationToken ct, bool forceResend)
     {
         var psi = new ProcessStartInfo(exe)
         {
@@ -77,7 +102,9 @@ public sealed class LotwClient
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
-        foreach (var arg in new[] { "-q", "-x", "-a", "compliant", "-l", location, "-o", tq8, adi })
+        // compliant skips QSOs TQSL already marked uploaded. Manual resend uses all so a missed upload can go again.
+        string duplicates = forceResend ? "all" : "compliant";
+        foreach (var arg in new[] { "-q", "-x", "-a", duplicates, "-l", location, "-o", tq8, adi })
             psi.ArgumentList.Add(arg);
 
         using var proc = Process.Start(psi);
