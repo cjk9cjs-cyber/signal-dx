@@ -59,6 +59,20 @@ public class JtdxDecoderTests
         Assert.Equal("K1JT", hits.First(h => h.Hz == 1234).DxCall);
         Assert.Equal("K2XYZ", hits.First(h => h.Hz == 1500).DxCall);
         Assert.Equal("4X1TI JA3JTG -13", hits.First(h => h.Hz == 1099).Message);
+
+        string marked =
+            """
+            153000 -22  0.5 1588 ~ TN8GD K8FB DM34
+            153000 -20  0.5 1812 ~ ZS1MAW IT9CCB 73          |
+            153000 -21  0.6  803 ~ CQ AA7VG DN45             ^
+            <DecodeFinished>
+            """;
+        var markedHits = svc.ParseOutput(marked, station, new DateTime(2026, 11, 15, 15, 30, 0, DateTimeKind.Utc), "FT8");
+        Assert.Equal(3, markedHits.Count);
+        Assert.Equal("ZS1MAW IT9CCB 73", markedHits.First(h => h.Hz == 1812).Message);
+        Assert.Equal("IT9CCB", markedHits.First(h => h.Hz == 1812).DxCall);
+        Assert.Equal("CQ AA7VG DN45", markedHits.First(h => h.Hz == 803).Message);
+        Assert.Equal("AA7VG", markedHits.First(h => h.Hz == 803).DxCall);
         Assert.All(hits, h => Assert.True(h.IsNew));
 
         var again = svc.ParseOutput(stdout, station, new DateTime(2026, 11, 15, 15, 30, 15, DateTimeKind.Utc), "FT8");
@@ -125,6 +139,28 @@ public class JtdxDecoderTests
         var station = new StationSettings { MyCall = "W1ABC", MyGrid = "FN42", Mode = "FT8" };
         var hits = svc.ParseOutput(File.ReadAllText(path), station, DateTime.UtcNow, "FT8");
         Assert.True(hits.Count > 10, $"expected many decodes, got {hits.Count}");
+    }
+
+    [Fact]
+    public void BuildDecodeArguments_depth3_uses_contest_ensemble_and_background()
+    {
+        var station = new StationSettings
+        {
+            MyCall = "K9CJS",
+            MyGrid = "EN52",
+            RxHz = 1500,
+            JtdxDecodeDepth = 3
+        };
+        var args = JtdxDecoderService.BuildDecodeArguments(
+            station, ft4: false, depth: 3, "data", "slot.wav", "DJ7M", "JN49");
+
+        Assert.Contains("-8", args);
+        Assert.Contains("-M", args);
+        Assert.Equal("1", args[args.ToList().IndexOf("-M") + 1]);
+        Assert.Contains("-B", args);
+        Assert.Equal("K9CJS", args[args.ToList().IndexOf("-c") + 1]);
+        Assert.Equal("DJ7M", args[args.ToList().IndexOf("-x") + 1]);
+        Assert.Equal("slot.wav", args[^1]);
     }
 
     [Fact]

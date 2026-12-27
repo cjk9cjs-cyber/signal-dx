@@ -45,7 +45,7 @@ Do these in order before you go on the air.
 
 1. **Settings → Decoder**.
 2. Use **Find** if the `jtdxjt9` path is empty — the installer usually points at `Tools\JTDX\jtdxjt9.exe`.
-3. Depth is how hard the decoder works on each slot. `1` is fastest, `2` tries harder, and `3` is deepest and slower on weak or crowded signals. Start with `3`. Drop to `2` or `1` only if decode is running late.
+3. Depth is how hard the decoder works on each slot. `1` is fastest, `2` tries harder, and `3` is deepest and slower on weak or crowded signals. Depth `3` runs the JTDX Contest ensemble pass and the background pass, which is what reaches the weaker signals. Start with `3`. Drop to `2` or `1` only if decode is running late.
 4. Keep **Monitor** running on the main window.
 5. After a few UTC slots, **Band Activity** should fill with decodes.
 

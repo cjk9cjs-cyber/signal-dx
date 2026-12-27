@@ -25,8 +25,17 @@ public sealed class JtdxDecoderService : IDisposable
     Process? _running;
     CancellationTokenSource? _cts;
     int _busy;
+    int _backgroundRunning;
+    TaskCompletionSource<IReadOnlyList<DecodeHit>>? _backgroundDone;
 
     public bool IsBusy => Interlocked.CompareExchange(ref _busy, 0, 0) != 0;
+
+    /// <summary>True after the RX pass has been handed back and the Contest background pass is still running.</summary>
+    public bool IsBackgroundRunning => Interlocked.CompareExchange(ref _backgroundRunning, 0, 0) != 0;
+
+    /// <summary>Completes with decodes printed after <c>&lt;DecodeFinished&gt;</c> (background / hint marks).</summary>
+    public Task<IReadOnlyList<DecodeHit>> BackgroundCompletion =>
+        _backgroundDone?.Task ?? Task.FromResult<IReadOnlyList<DecodeHit>>([]);
 
     public bool IsAvailable(string? jt9Path) =>
         !string.IsNullOrWhiteSpace(jt9Path) && File.Exists(jt9Path);
@@ -38,19 +47,29 @@ public sealed class JtdxDecoderService : IDisposable
         float[] samples48k,
         StationSettings station,
         DateTime slotUtc,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? dxCall = null,
+        string? dxGrid = null)
     {
         if (Interlocked.CompareExchange(ref _busy, 1, 0) != 0)
             throw new InvalidOperationException("Decoder busy");
 
+        _backgroundDone = new TaskCompletionSource<IReadOnlyList<DecodeHit>>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        Interlocked.Exchange(ref _backgroundRunning, 0);
+
         try
         {
-            return await DecodeSlotCoreAsync(samples48k, station, slotUtc, cancellationToken)
+            return await DecodeSlotCoreAsync(
+                    samples48k, station, slotUtc, cancellationToken, dxCall, dxGrid)
                 .ConfigureAwait(false);
         }
-        finally
+        catch
         {
+            _backgroundDone.TrySetResult([]);
+            Interlocked.Exchange(ref _backgroundRunning, 0);
             Interlocked.Exchange(ref _busy, 0);
+            throw;
         }
     }
 
@@ -58,7 +77,9 @@ public sealed class JtdxDecoderService : IDisposable
         float[] samples48k,
         StationSettings station,
         DateTime slotUtc,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? dxCall,
+        string? dxGrid)
     {
         string? exe = string.IsNullOrWhiteSpace(station.JtdxJt9Path)
             ? JtdxPaths.FindJt9()
@@ -95,14 +116,8 @@ public sealed class JtdxDecoderService : IDisposable
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8
         };
-        psi.ArgumentList.Add(ft4 ? "-4" : "-8");
-        psi.ArgumentList.Add("-d");
-        psi.ArgumentList.Add(depth.ToString(CultureInfo.InvariantCulture));
-        psi.ArgumentList.Add("-a");
-        psi.ArgumentList.Add(dataDir);
-        psi.ArgumentList.Add("-t");
-        psi.ArgumentList.Add(dataDir);
-        psi.ArgumentList.Add(wav);
+        foreach (string arg in BuildDecodeArguments(station, ft4, depth, dataDir, wav, dxCall, dxGrid))
+            psi.ArgumentList.Add(arg);
 
         var proc = new Process { StartInfo = psi };
         lock (_procGate) _running = proc;
@@ -112,18 +127,33 @@ public sealed class JtdxDecoderService : IDisposable
             if (!proc.Start())
                 throw new InvalidOperationException("Failed to start jtdxjt9.");
 
-            // Read streams to completion — BeginOutputReadLine + WaitForExit races and can drop decode lines.
-            var stdoutTask = proc.StandardOutput.ReadToEndAsync(ct);
+            var stdout = new StringBuilder();
             var stderrTask = proc.StandardError.ReadToEndAsync(ct);
+            var rxLines = new List<string>();
+            bool sawRxDone = false;
 
             double slotSec = ft4 ? 7.5 : 15.0;
-            int timeoutMs = (int)((slotSec + 20) * 1000);
-            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            timeoutCts.CancelAfter(timeoutMs);
+            // RX pass (ensemble) finishes in a couple of seconds. Background may run ~25 s.
+            int rxTimeoutMs = (int)((slotSec + 8) * 1000);
+            using var rxTimeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            rxTimeoutCts.CancelAfter(rxTimeoutMs);
 
             try
             {
-                await proc.WaitForExitAsync(timeoutCts.Token).ConfigureAwait(false);
+                while (true)
+                {
+                    string? line = await proc.StandardOutput.ReadLineAsync(rxTimeoutCts.Token)
+                        .ConfigureAwait(false);
+                    if (line is null)
+                        break;
+                    stdout.AppendLine(line);
+                    rxLines.Add(line);
+                    if (line.Contains("<DecodeFinished>", StringComparison.OrdinalIgnoreCase))
+                    {
+                        sawRxDone = true;
+                        break;
+                    }
+                }
             }
             catch (OperationCanceledException)
             {
@@ -133,17 +163,25 @@ public sealed class JtdxDecoderService : IDisposable
                 throw new TimeoutException("jtdxjt9 decode timed out.");
             }
 
-            string text = await stdoutTask.ConfigureAwait(false);
-            string err = await stderrTask.ConfigureAwait(false);
-
-            try
+            if (!sawRxDone)
             {
-                await File.WriteAllTextAsync(
-                    Path.Combine(dataDir, "last-stdout.txt"),
-                    text + (string.IsNullOrEmpty(err) ? "" : "\n--- stderr ---\n" + err),
-                    CancellationToken.None).ConfigureAwait(false);
+                try { await proc.WaitForExitAsync(ct).ConfigureAwait(false); }
+                catch (OperationCanceledException)
+                {
+                    TryKill(proc);
+                    throw;
+                }
             }
-            catch { /* ignore */ }
+
+            string err = "";
+            if (proc.HasExited)
+            {
+                try { err = await stderrTask.ConfigureAwait(false); }
+                catch { /* ignore */ }
+            }
+
+            string text = string.Join('\n', rxLines);
+            WriteStdout(dataDir, text, err);
 
             if (!string.IsNullOrEmpty(err) &&
                 err.Contains("unrecognised option", StringComparison.OrdinalIgnoreCase))
@@ -156,18 +194,228 @@ public sealed class JtdxDecoderService : IDisposable
             if (string.IsNullOrWhiteSpace(text) && !string.IsNullOrWhiteSpace(err))
                 text = err;
 
-            return ParseOutput(text, station, slotUtc, mode);
-        }
-        finally
-        {
-            lock (_procGate)
+            var rxHits = ParseOutput(text, station, slotUtc, mode);
+
+            if (sawRxDone && !proc.HasExited)
             {
-                if (ReferenceEquals(_running, proc))
-                    _running = null;
+                Interlocked.Exchange(ref _backgroundRunning, 1);
+                var backgroundDone = _backgroundDone!;
+                _ = Task.Run(async () =>
+                {
+                    var extra = new List<string>();
+                    try
+                    {
+                        int bgTimeoutMs = 32_000;
+                        using var bgCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        bgCts.CancelAfter(bgTimeoutMs);
+                        while (true)
+                        {
+                            string? line;
+                            try
+                            {
+                                line = await proc.StandardOutput.ReadLineAsync(bgCts.Token)
+                                    .ConfigureAwait(false);
+                            }
+                            catch (OperationCanceledException)
+                            {
+                                TryKill(proc);
+                                break;
+                            }
+                            if (line is null)
+                                break;
+                            stdout.AppendLine(line);
+                            extra.Add(line);
+                            if (line.Contains("<BackgroundFinished>", StringComparison.OrdinalIgnoreCase))
+                                break;
+                        }
+
+                        try { await proc.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false); }
+                        catch { /* ignore */ }
+
+                        string bgErr = "";
+                        try { bgErr = await stderrTask.ConfigureAwait(false); }
+                        catch { /* ignore */ }
+                        WriteStdout(dataDir, stdout.ToString(), bgErr);
+
+                        var known = new HashSet<string>(
+                            rxHits.Select(HitKey), StringComparer.OrdinalIgnoreCase);
+                        var fresh = ParseOutput(string.Join('\n', extra), station, slotUtc, mode)
+                            .Where(h => known.Add(HitKey(h)))
+                            .ToList();
+                        backgroundDone.TrySetResult(fresh);
+                    }
+                    catch
+                    {
+                        backgroundDone.TrySetResult([]);
+                    }
+                    finally
+                    {
+                        FinishProcess(proc, wav);
+                        Interlocked.Exchange(ref _backgroundRunning, 0);
+                        Interlocked.Exchange(ref _busy, 0);
+                    }
+                }, CancellationToken.None);
+
+                return rxHits;
             }
-            try { proc.Dispose(); } catch { /* ignore */ }
-            TryDelete(wav);
+
+            _backgroundDone?.TrySetResult([]);
+            FinishProcess(proc, wav);
+            Interlocked.Exchange(ref _busy, 0);
+            return rxHits;
         }
+        catch
+        {
+            FinishProcess(proc, wav);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Contest file-mode flags. Depth 3 matches the operator's JTDX Contest RX recipe
+    /// (3 cycles, sensitivity 1, one ensemble member) and the TX background pass.
+    /// </summary>
+    public static IReadOnlyList<string> BuildDecodeArguments(
+        StationSettings station,
+        bool ft4,
+        int depth,
+        string dataDir,
+        string wav,
+        string? dxCall = null,
+        string? dxGrid = null)
+    {
+        depth = Math.Clamp(depth, 1, 3);
+        var args = new List<string>
+        {
+            ft4 ? "-4" : "-8",
+            "-d", depth.ToString(CultureInfo.InvariantCulture),
+            "-j", "0"
+        };
+
+        string myCall = (station.MyCall ?? "").Trim();
+        string myGrid = (station.MyGrid ?? "").Trim();
+        if (myCall.Length > 0)
+        {
+            args.Add("-c");
+            args.Add(myCall);
+        }
+        if (myGrid.Length > 0)
+        {
+            args.Add("-G");
+            args.Add(myGrid);
+        }
+
+        string his = (dxCall ?? "").Trim();
+        string hisGrid = (dxGrid ?? "").Trim();
+        if (his.Length > 0)
+        {
+            args.Add("-x");
+            args.Add(his);
+        }
+        if (hisGrid.Length >= 4)
+        {
+            args.Add("-g");
+            args.Add(hisGrid);
+        }
+
+        if (station.RxHz > 0)
+        {
+            args.Add("-f");
+            args.Add(station.RxHz.ToString(CultureInfo.InvariantCulture));
+        }
+
+        // Depth 1 stays the short pass. Depth 2 adds cycles and the ensemble member.
+        // Depth 3 follows the saved JTDX Contest settings: RX ensemble, then background.
+        if (depth <= 1)
+        {
+            args.Add("-C");
+            args.Add("3");
+            args.Add("-E");
+            args.Add("1");
+        }
+        else if (depth == 2)
+        {
+            args.Add("-C");
+            args.Add("5");
+            args.Add("-E");
+            args.Add("2");
+            args.Add("-M");
+            args.Add("1");
+        }
+        else
+        {
+            args.Add("-C");
+            args.Add("3");
+            args.Add("-E");
+            args.Add("1");
+            args.Add("-M");
+            args.Add("1");
+            args.Add("-B");
+            args.Add("1");
+            args.Add("-I");
+            args.Add("1");
+            args.Add("-D");
+            args.Add("3");
+            args.Add("-F");
+            args.Add("5");
+            args.Add("-Y");
+            args.Add("1");
+            args.Add("-Z");
+            args.Add("2");
+            args.Add("-U");
+            args.Add("1");
+            args.Add("-V");
+            args.Add("auto");
+            args.Add("-n");
+            args.Add("6");
+        }
+
+        args.Add("-a");
+        args.Add(dataDir);
+        args.Add("-t");
+        args.Add(dataDir);
+        args.Add(wav);
+        return args;
+    }
+
+    static string HitKey(DecodeHit hit) =>
+        $"{hit.Hz}|{hit.Message}";
+
+    /// <summary>Drop JTDX end marks: * hint, ^ hint, | background, + and ?.</summary>
+    internal static string StripTrailingDecodeMarks(string message)
+    {
+        string msg = (message ?? "").Trim();
+        while (msg.Length > 0)
+        {
+            char c = msg[^1];
+            if (c is '*' or '^' or '|' or '+' or '?' or '°' || char.IsWhiteSpace(c))
+                msg = msg[..^1].TrimEnd();
+            else
+                break;
+        }
+        return msg.Trim();
+    }
+
+    static void WriteStdout(string dataDir, string text, string err)
+    {
+        try
+        {
+            File.WriteAllText(
+                Path.Combine(dataDir, "last-stdout.txt"),
+                text + (string.IsNullOrEmpty(err) ? "" : "\n--- stderr ---\n" + err));
+        }
+        catch { /* ignore */ }
+    }
+
+    void FinishProcess(Process proc, string wav)
+    {
+        lock (_procGate)
+        {
+            if (ReferenceEquals(_running, proc))
+                _running = null;
+        }
+        try { proc.Dispose(); } catch { /* ignore */ }
+        TryDelete(wav);
     }
 
     public IReadOnlyList<DecodeHit> ParseOutput(string stdout, StationSettings station, DateTime slotUtc, string mode)
@@ -197,7 +445,7 @@ public sealed class JtdxDecoderService : IDisposable
         var m = DecodeLine.Match(line);
         if (!m.Success) return null;
 
-        string message = m.Groups[5].Value.Trim().TrimEnd('*').Trim();
+        string message = StripTrailingDecodeMarks(m.Groups[5].Value);
         // Belt-and-suspenders: drop a leftover mode glyph so flags stay on the transmitter.
         if (message.Length >= 2 &&
             message[0] is '~' or '+' or '#' or '@' or '$' or '&' or '*' or ':' &&
