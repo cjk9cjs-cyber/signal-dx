@@ -3434,6 +3434,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         _jtdxDecodeSeq++;
         _deferTxUntilDecode = false;
+        _jtdx.CancelInFlight();
         ClearActivityPanes();
     }
 
@@ -4162,6 +4163,27 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         if (wspr ? _wsprd.IsBusy : _jtdx.IsBusy)
         {
+            DateTime pendingSlot = _timing.UtcNow.AddSeconds(-(_timing.SlotSeconds > 0 ? _timing.SlotSeconds : 15));
+            double pendingSec = wspr ? WsprEncoder.SlotSeconds
+                : Mode.Equals("FT4", StringComparison.OrdinalIgnoreCase) ? Ft4ChannelEncoder.SlotSeconds : 15.0;
+            bool ownTxSlot = !wspr && IgnoreOwnSignal && OverlapsOwnTx(pendingSlot, pendingSec);
+
+            // Contest background can still be finishing the previous RX slot while we transmit.
+            // Leave it running; the next RX slot aborts it if it has not finished.
+            if (!wspr && _jtdx.IsBackgroundRunning && ownTxSlot)
+            {
+                AppendDecodeLog($"skip: own TX in slot={pendingSlot:HH:mm:ss}");
+                FinishDeferredTxAfterDecode();
+                return;
+            }
+
+            if (!wspr && _jtdx.IsBackgroundRunning)
+            {
+                _jtdx.CancelInFlight();
+                _ = DecodeAfterBackgroundAbortAsync();
+                return;
+            }
+
             Status = $"{DecoderName} still decoding previous slot…";
             AppendDecodeLog("skip: decoder busy");
             FinishDeferredTxAfterDecode(); // don't skip our TX slot entirely
@@ -4215,13 +4237,16 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             var hits = wspr
                 ? await _wsprd.DecodeSlotAsync(audio, _settings, slotUtc).ConfigureAwait(true)
-                : await _jtdx.DecodeSlotAsync(audio, _settings, slotUtc).ConfigureAwait(true);
+                : await _jtdx.DecodeSlotAsync(audio, _settings, slotUtc, dxCall: DxCall, dxGrid: DxGrid)
+                    .ConfigureAwait(true);
             if (seq != _jtdxDecodeSeq) return;
             AppendDecodeLog($"done hits={hits.Count}");
             string label = hits.Count == 0
                 ? $"{DecoderName} — check IN level / input device"
                 : DecoderName;
             PushDecodes(hits, label, slotUtc);
+            if (!wspr)
+                _ = PushBackgroundDecodesAsync(seq, slotUtc, _jtdx.BackgroundCompletion);
         }
         catch (InvalidOperationException ex) when (ex.Message.Contains("busy", StringComparison.OrdinalIgnoreCase))
         {
@@ -4242,6 +4267,51 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    async Task DecodeAfterBackgroundAbortAsync()
+    {
+        for (int i = 0; i < 40 && _jtdx.IsBusy; i++)
+            await Task.Delay(50).ConfigureAwait(true);
+        if (_jtdx.IsBusy)
+        {
+            AppendDecodeLog("skip: decoder busy");
+            FinishDeferredTxAfterDecode();
+            return;
+        }
+        await DecodeWithJtdxAsync().ConfigureAwait(true);
+    }
+
+    async Task PushBackgroundDecodesAsync(
+        int seq,
+        DateTime slotUtc,
+        Task<IReadOnlyList<DecodeHit>> background)
+    {
+        IReadOnlyList<DecodeHit> extra;
+        try
+        {
+            extra = await background.ConfigureAwait(true);
+        }
+        catch
+        {
+            return;
+        }
+
+        if (seq != _jtdxDecodeSeq || extra.Count == 0)
+            return;
+
+        var fresh = extra
+            .Where(h => !Activity.Any(a =>
+                a.Utc == h.Utc &&
+                a.Hz == h.Hz &&
+                string.Equals(a.Message, h.Message, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+        if (fresh.Count == 0)
+            return;
+
+        AppendDecodeLog($"background hits={fresh.Count}");
+        // A late decode can still answer a caller, but only before this slot's transmission starts.
+        PushDecodes(fresh, DecoderName, slotUtc, allowAutoReply: !IsTransmitting);
+    }
+
     static void AppendDecodeLog(string line)
     {
         try
@@ -4260,7 +4330,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    void PushDecodes(IReadOnlyList<DecodeHit> hits, string engineLabel, DateTime utc)
+    void PushDecodes(IReadOnlyList<DecodeHit> hits, string engineLabel, DateTime utc, bool allowAutoReply = true)
     {
         void body()
         {
@@ -4312,7 +4382,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                     if (TryFoxObserve(hit))
                         autoReplied = true;
                 }
-                else if (AutoSequence && TryAutoReplyToDecode(hit))
+                else if (allowAutoReply && AutoSequence && TryAutoReplyToDecode(hit))
                     autoReplied = true;
             }
 
