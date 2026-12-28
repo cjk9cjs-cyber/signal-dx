@@ -33,7 +33,8 @@ public class WsjtxUdpStatusDecodeTests
             DxGrid: "FN42",
             TrPeriod: 15,
             Config: "Signal DX",
-            TxMessage: "K1ABC K9CJS EN61"));
+            TxMessage: "K1ABC K9CJS EN61",
+            WatchdogTimeout: true));
 
         var packet = await listener.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(3));
         var r = new PacketReader(packet.Buffer);
@@ -55,7 +56,7 @@ public class WsjtxUdpStatusDecodeTests
         Assert.Equal("K9CJS", r.Utf8());
         Assert.Equal("EN61", r.Utf8());
         Assert.Equal("FN42", r.Utf8());
-        Assert.False(r.Bool());
+        Assert.True(r.Bool());
         Assert.Equal("", r.Utf8());
         Assert.False(r.Bool());
         Assert.Equal((byte)0, r.Byte());

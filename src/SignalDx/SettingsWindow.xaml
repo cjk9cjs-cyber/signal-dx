@@ -489,6 +489,29 @@
         </ScrollViewer>
       </TabItem>
 
+      <!-- Behavior (JTDX Configuration → Behavior) -->
+      <TabItem Header="Behavior">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
+          <StackPanel>
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1" Padding="12" Margin="0,0,0,12">
+              <StackPanel>
+                <TextBlock Text="TX safety" FontWeight="SemiBold"
+                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
+                <WrapPanel>
+                  <Label Content="Tx watchdog timer"/>
+                  <TextBox Width="48" Text="{Binding TxWatchdogMinutes, UpdateSourceTrigger=PropertyChanged}"
+                           ToolTip="Number of minutes before unattended transmissions are aborted. 0 = Disabled."/>
+                  <Label Content="minutes"/>
+                </WrapPanel>
+                <TextBlock Margin="0,10,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
+                           Text="Same control as JTDX Settings → Behavior → Tx watchdog timer. Range is 0–99 minutes. 0 shows as Disabled and turns the watchdog off. Default is 6. Signal DX counts idle minutes only while you have been transmitting, then turns Enable TX off and shows Tx watchdog expired so the next period cannot key. Mouse, keyboard, Auto reply QSO progress, or a changed TX message resets the timer. Repeating the same CQ does not. The watchdog is off in WSPR. The status bar shows WD Nm remaining."/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
       <!-- DX Expedition -->
       <TabItem Header="DX Expedition">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">

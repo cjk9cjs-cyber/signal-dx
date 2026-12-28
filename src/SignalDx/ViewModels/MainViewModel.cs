@@ -39,6 +39,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     readonly JtdxDecoderService _jtdx = new();
     readonly WsprdDecoderService _wsprd = new();
     readonly AutoSequencer _seq = new();
+    readonly TxWatchdog _txWatchdog = new();
+    int _watchdogUtcMinute = -1;
+    int _watchdogUtcSecond = -1;
+    string _lastWatchdogTxMessage = "";
+    string _watchdogLabel = "";
+    bool _watchdogLabelVisible;
+    bool _watchdogTripped;
     readonly DxFoxQueue _fox = new();
     /// <summary>Hound calling frequency (1000–4000 Hz), restored after the QSY to the Fox.</summary>
     int _houndCallHz = 1500;
@@ -162,6 +169,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         InitializeAndRestoreAudioHzMemory();
         // Never launch with TX armed — Enable TX is session-only (not restored from disk).
         _settings.EnableTx = false;
+        _settings.TxWatchdogMinutes = TxWatchdog.ClampMinutes(_settings.TxWatchdogMinutes);
+        _txWatchdog.SetTimeoutMinutes(_settings.TxWatchdogMinutes);
+        RefreshWatchdogUi();
         PreferJtdxIfAvailable();
 
         foreach (var e in _logStore.Entries)
@@ -633,6 +643,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 SetDxExpeditionMode(DxExpedition.None, announce: false);
             Raise(nameof(TxHzToolTip));
             Raise(nameof(DecoderStatusText));
+            if (IsWsprMode)
+                ResetTxWatchdog();
+            else
+                RefreshWatchdogUi();
             CommandManager.InvalidateRequerySuggested();
             ResetDecodesForModeChange();
             QsyForModeSwitch(value);
@@ -1156,6 +1170,41 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             Status = value ? "TX armed." : "TX disabled.";
         }
     }
+
+    public int TxWatchdogMinutes
+    {
+        get => _settings.TxWatchdogMinutes;
+        set
+        {
+            int minutes = TxWatchdog.ClampMinutes(value);
+            if (_settings.TxWatchdogMinutes == minutes) return;
+            _settings.TxWatchdogMinutes = minutes;
+            _txWatchdog.SetTimeoutMinutes(minutes);
+            Raise();
+            RefreshWatchdogUi();
+        }
+    }
+
+    public string WatchdogLabel
+    {
+        get => _watchdogLabel;
+        private set => SetField(ref _watchdogLabel, value ?? "");
+    }
+
+    public bool WatchdogLabelVisible
+    {
+        get => _watchdogLabelVisible;
+        private set => SetField(ref _watchdogLabelVisible, value);
+    }
+
+    public bool WatchdogTripped
+    {
+        get => _watchdogTripped;
+        private set => SetField(ref _watchdogTripped, value);
+    }
+
+    /// <summary>JTDX event filter: mouse, key, or window activate resets the Tx watchdog.</summary>
+    public void NoteOperatorActivity() => ResetTxWatchdog();
 
     public string JtdxJt9Path
     {
@@ -2302,6 +2351,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             ApplyHoundFrequencies(hit);
         }
 
+        ResetTxWatchdog();
         EnableTx = true;
         InvalidateTxAudioCache();
         PrimeTxAudioCache(FreeText);
@@ -2328,6 +2378,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// </param>
     bool TryStartTxNowIfOurSlot(double? minRemainingSec = null)
     {
+        if (_txWatchdog.Tripped) return false;
         if (!EnableTx || IsTransmitting) return false;
         if (IsWsprMode)
         {
@@ -2830,6 +2881,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     void OnWsjtxReply(WsjtxReply reply)
     {
         var hit = FindOrBuildReplyHit(reply);
+        ResetTxWatchdog();
         if (hit is null)
         {
             Status = $"Reply from companion app had no callsign: {reply.Message}";
@@ -2904,7 +2956,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             DxGrid: DxGrid,
             TrPeriod: WsjtxTrPeriodSeconds(Mode),
             Config: "Signal DX",
-            TxMessage: FreeText), _settings);
+            TxMessage: FreeText,
+            WatchdogTimeout: _txWatchdog.Tripped), _settings);
     }
 
     static uint WsjtxTrPeriodSeconds(string? mode) => (mode ?? "").ToUpperInvariant() switch
@@ -3790,6 +3843,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     async Task TransmitFoxAsync()
     {
+        if (_txWatchdog.Tripped) return;
         if (IsTransmitting || IsTuning) return;
         TxHz = DxExpedition.ClampFoxTxHz(TxHz);
         var streams = _fox.BuildStreams(_settings, TxHz, FoxStreamCount, BuildCqMessage());
@@ -3804,6 +3858,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         try
         {
             string summary = string.Join(" | ", streams.Select(s => s.Message));
+            NoteWatchdogTxMessage(summary);
             FreeText = summary;
             foreach (var stream in streams)
                 PushLocalTxDecode(stream.Message, stream.Hz);
@@ -3877,6 +3932,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     void OnClock(object? sender, EventArgs e)
     {
         _timing.Tick(DateTime.UtcNow);
+        TickTxWatchdog(_timing.UtcNow);
         PushWsjtxStatus();
         UtcClockText = _timing.UtcNow.ToString("HH:mm:ss");
         SlotProgress = _timing.Progress;
@@ -3920,6 +3976,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// <summary>TX whatever is currently armed (CQ hold / seq / FreeText / WSPR beacon).</summary>
     void TransmitArmedMessage()
     {
+        if (_txWatchdog.Tripped) return;
         if (!EnableTx || IsTransmitting) return;
 
         if (IsWsprMode)
@@ -4577,6 +4634,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
             // Reply in the opposite period from their transmission.
             TxEven = !IsEvenPeriod(hit.Utc);
+            if (TxWatchdog.QsoProgressResets(EnableTx, AutoSequence))
+                ResetTxWatchdog();
             ApplySeqToUi(hit, $"Auto-reply {_seq.DxCall} → {_seq.NextTxMessage(_settings)}");
             return true;
         }
@@ -4618,6 +4677,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (!string.IsNullOrWhiteSpace(next))
             FreeText = next;
         EnableTx = true;
+        if (TxWatchdog.QsoProgressResets(EnableTx, AutoSequence))
+            ResetTxWatchdog();
         InvalidateTxAudioCache();
         PrimeTxAudioCache(FreeText);
         Status = status;
@@ -5214,6 +5275,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     async Task TransmitMessageAsync(string message)
     {
+        if (_txWatchdog.Tripped) return;
         if (IsDxFoxMode)
         {
             await TransmitFoxAsync();
@@ -5230,6 +5292,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 message = message.TrimStart('→', ' ').Trim();
 
             _seq.RecordTransmitted(message);
+            NoteWatchdogTxMessage(message);
 
             // Show the outbound call in Band/RX activity at the TX frequency.
             PushLocalTxDecode(message);
@@ -5494,6 +5557,69 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             // ignore
         }
+    }
+
+    void TickTxWatchdog(DateTime utcNow)
+    {
+        int minute = (int)(utcNow.Ticks / TimeSpan.TicksPerMinute);
+        if (_watchdogUtcMinute < 0)
+            _watchdogUtcMinute = minute;
+        else if (minute != _watchdogUtcMinute)
+        {
+            _watchdogUtcMinute = minute;
+            DateTime? lastTxEnd = _lastTxEndUtc == DateTime.MinValue ? null : _lastTxEndUtc;
+            _txWatchdog.OnUtcMinute(IsWsprMode, Mode, utcNow, lastTxEnd, IsTransmitting || IsTuning);
+            RefreshWatchdogUi();
+        }
+
+        if (_watchdogUtcSecond == utcNow.Second)
+            return;
+        _watchdogUtcSecond = utcNow.Second;
+        if (_txWatchdog.ShouldTrip(IsWsprMode, IsTransmitting || IsTuning))
+            TripTxWatchdog();
+    }
+
+    void NoteWatchdogTxMessage(string? message)
+    {
+        string text = (message ?? "").Trim();
+        if (text.Length == 0) return;
+        // JTDX resets when a different message starts transmitting (CQ repeats do not reset).
+        if (_txWatchdog.IsActive(IsWsprMode) &&
+            !string.Equals(text, _lastWatchdogTxMessage, StringComparison.Ordinal))
+            ResetTxWatchdog();
+        _lastWatchdogTxMessage = text;
+    }
+
+    void ResetTxWatchdog()
+    {
+        bool wasTripped = _txWatchdog.Tripped;
+        _txWatchdog.Reset();
+        RefreshWatchdogUi();
+        if (wasTripped)
+            PushWsjtxStatus();
+    }
+
+    void RefreshWatchdogUi()
+    {
+        WatchdogLabelVisible = _txWatchdog.IsActive(IsWsprMode);
+        WatchdogLabel = _txWatchdog.Label(IsWsprMode);
+        WatchdogTripped = _txWatchdog.Tripped;
+    }
+
+    void TripTxWatchdog()
+    {
+        if (_txWatchdog.Tripped) return;
+        _txWatchdog.Trip();
+        // JTDX waits until the current over ends, then turns Enable TX off so the next period cannot key.
+        if (_settings.EnableTx)
+        {
+            _settings.EnableTx = false;
+            Raise(nameof(EnableTx));
+        }
+        _deferTxUntilDecode = false;
+        RefreshWatchdogUi();
+        ShowStatus(TxWatchdog.ExpiredStatus);
+        PushWsjtxStatus();
     }
 
     async Task HaltTxAsync()

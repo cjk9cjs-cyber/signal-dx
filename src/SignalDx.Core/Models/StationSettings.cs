@@ -36,6 +36,11 @@ public sealed class StationSettings
     public bool AudioHzMemoryInitialized { get; set; }
     public bool AutoSequence { get; set; } = true;
     public bool EnableTx { get; set; }
+    /// <summary>
+    /// JTDX Tx watchdog timer in minutes. 0 disables. Range 0–99. Default 6.
+    /// Unattended TX is aborted after this many idle minutes.
+    /// </summary>
+    public int TxWatchdogMinutes { get; set; } = 6;
     /// <summary>Full path to jtdxjt9.exe (JTDX bin folder).</summary>
     public string JtdxJt9Path { get; set; } = "";
     /// <summary>jtdxjt9 -d depth (1–3).</summary>

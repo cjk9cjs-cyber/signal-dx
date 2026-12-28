@@ -59,6 +59,7 @@ public partial class SettingsWindow : Window
         nameof(MainViewModel.LotwStationLocation),
         nameof(MainViewModel.JtdxJt9Path),
         nameof(MainViewModel.JtdxDecodeDepth),
+        nameof(MainViewModel.TxWatchdogMinutes),
         nameof(MainViewModel.DxExpeditionMode),
         nameof(MainViewModel.HoundTxFrequencyControl),
         nameof(MainViewModel.FoxStreamCount),
