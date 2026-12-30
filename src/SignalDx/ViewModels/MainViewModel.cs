@@ -2458,6 +2458,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             // ComboBox clears selection while ItemsSource refreshes — never wipe the saved name.
             if (string.IsNullOrWhiteSpace(value)) return;
+            // Ignore a write-back of a device that is not in the live list (saved USB mic still missing).
+            if (IndexOfDevice(InputDevices, value) < 0) return;
             if (string.Equals(_settings.InputDeviceName, value, StringComparison.OrdinalIgnoreCase) &&
                 _settings.InputDeviceIndex == IndexOfDevice(InputDevices, value))
                 return;
@@ -2470,13 +2472,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>Bound to the Out combo — persist by friendly name.</summary>
+    /// <summary>Bound to the Out combo — persist by friendly name and WASAPI id.</summary>
     public string SelectedOutputDevice
     {
         get => ResolveDisplayName(OutputDevices, _settings.OutputDeviceName, _settings.OutputDeviceIndex);
         set
         {
             if (string.IsNullOrWhiteSpace(value)) return;
+            if (IndexOfDevice(OutputDevices, value) < 0) return;
             if (string.Equals(_settings.OutputDeviceName, value, StringComparison.OrdinalIgnoreCase) &&
                 _settings.OutputDeviceIndex == IndexOfDevice(OutputDevices, value))
                 return;
@@ -2497,27 +2500,52 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ReplaceCollection(InputDevices, capture.Select(d => d.Name));
         ReplaceCollection(OutputDevices, render.Select(d => d.Name));
 
-        int inIdx = ResolveDeviceIndex(InputDevices, _settings.InputDeviceName, _settings.InputDeviceIndex);
-        if (inIdx >= 0 && inIdx < capture.Count)
-        {
-            _settings.InputDeviceIndex = inIdx;
-            _settings.InputDeviceName = capture[inIdx].Name;
-            if (!string.IsNullOrWhiteSpace(capture[inIdx].Id))
-                _settings.InputDeviceId = capture[inIdx].Id;
-        }
+        ApplyRestoredDevice(
+            capture,
+            _settings.InputDeviceName,
+            _settings.InputDeviceId,
+            _settings.InputDeviceIndex,
+            (name, id, index) =>
+            {
+                _settings.InputDeviceName = name;
+                _settings.InputDeviceId = id;
+                _settings.InputDeviceIndex = index;
+            });
 
-        int outIdx = ResolveDeviceIndex(OutputDevices, _settings.OutputDeviceName, _settings.OutputDeviceIndex);
-        if (outIdx >= 0 && outIdx < render.Count)
-        {
-            _settings.OutputDeviceIndex = outIdx;
-            _settings.OutputDeviceName = render[outIdx].Name;
-            if (!string.IsNullOrWhiteSpace(render[outIdx].Id))
-                _settings.OutputDeviceId = render[outIdx].Id;
-        }
+        ApplyRestoredDevice(
+            render,
+            _settings.OutputDeviceName,
+            _settings.OutputDeviceId,
+            _settings.OutputDeviceIndex,
+            (name, id, index) =>
+            {
+                _settings.OutputDeviceName = name;
+                _settings.OutputDeviceId = id;
+                _settings.OutputDeviceIndex = index;
+            });
 
         if (save)
             SaveSettingsNow();
     }
+
+    static void ApplyRestoredDevice(
+        IReadOnlyList<(int Index, string Name, string Id)> devices,
+        string savedName,
+        string savedId,
+        int savedIndex,
+        Action<string, string, int> apply)
+    {
+        var restore = AudioDeviceRestore.Restore(
+            ToRestoreDevices(devices),
+            new AudioDeviceRestore.SavedChoice(savedName, savedId, savedIndex));
+        if (!restore.ShouldUpdateStoredChoice)
+            return;
+        apply(restore.Name, restore.Id, restore.IndexToPersist);
+    }
+
+    static AudioDeviceRestore.Device[] ToRestoreDevices(
+        IReadOnlyList<(int Index, string Name, string Id)> devices) =>
+        devices.Select(d => new AudioDeviceRestore.Device(d.Name, d.Id)).ToArray();
 
     static void ReplaceCollection(ObservableCollection<string> target, IEnumerable<string> names)
     {
@@ -2565,12 +2593,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    static string ResolveDisplayName(IReadOnlyList<string> devices, string? preferredName, int savedIndex)
+    static string ResolveDisplayName(IReadOnlyList<string> names, string? preferredName, int savedIndex)
     {
-        if (devices.Count == 0) return "";
-        int idx = ResolveDeviceIndex(devices, preferredName, savedIndex);
-        if (idx < 0 || idx >= devices.Count) return devices[0];
-        return devices[idx];
+        if (!string.IsNullOrWhiteSpace(preferredName))
+        {
+            int named = IndexOfDevice(names, preferredName);
+            if (named >= 0) return names[named];
+            // Keep showing the saved USB (or other) choice while that endpoint is missing.
+            return preferredName;
+        }
+
+        if (names.Count == 0) return "";
+        if (savedIndex >= 0 && savedIndex < names.Count) return names[savedIndex];
+        return names[0];
     }
 
     static int IndexOfDevice(IReadOnlyList<string> devices, string name)
@@ -2580,32 +2615,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (devices[i].Equals(name, StringComparison.OrdinalIgnoreCase))
                 return i;
         }
-        return devices.Count > 0 ? 0 : -1;
-    }
-
-    static int ResolveDeviceIndex(IReadOnlyList<string> devices, string? preferredName, int savedIndex)
-    {
-        if (devices.Count == 0) return -1;
-
-        if (!string.IsNullOrWhiteSpace(preferredName))
-        {
-            for (int i = 0; i < devices.Count; i++)
-            {
-                if (devices[i].Equals(preferredName, StringComparison.OrdinalIgnoreCase))
-                    return i;
-            }
-            // Partial match — Windows sometimes appends suffixes after reboot.
-            for (int i = 0; i < devices.Count; i++)
-            {
-                if (devices[i].Contains(preferredName, StringComparison.OrdinalIgnoreCase) ||
-                    preferredName.Contains(devices[i], StringComparison.OrdinalIgnoreCase))
-                    return i;
-            }
-        }
-
-        if (savedIndex >= 0 && savedIndex < devices.Count)
-            return savedIndex;
-        return 0;
+        return -1;
     }
 
     int _selectedBandPresetIndex = -1;
@@ -3249,24 +3259,24 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            int idx = ResolveDeviceIndex(InputDevices, preferName, preferIdx);
-            if (!string.IsNullOrWhiteSpace(preferId))
+            var restore = AudioDeviceRestore.Restore(
+                ToRestoreDevices(devices),
+                new AudioDeviceRestore.SavedChoice(preferName, preferId, preferIdx));
+            if (restore.HasSavedPreference && !restore.FoundSaved)
             {
-                for (int i = 0; i < devices.Count; i++)
-                {
-                    if (devices[i].Id.Equals(preferId, StringComparison.OrdinalIgnoreCase))
-                    {
-                        idx = i;
-                        break;
-                    }
-                }
+                Status = $"Saved input '{preferName}' is not available yet — keeping that choice.";
+                RestoreAudioDeviceSelectionUi();
+                return;
             }
 
-            idx = Math.Clamp(idx, 0, devices.Count - 1);
-            _settings.InputDeviceIndex = idx;
-            _settings.InputDeviceName = devices[idx].Name;
-            _settings.InputDeviceId = devices[idx].Id;
-            SaveSettingsNow();
+            int idx = Math.Clamp(restore.LiveIndex, 0, devices.Count - 1);
+            if (restore.ShouldUpdateStoredChoice)
+            {
+                _settings.InputDeviceIndex = idx;
+                _settings.InputDeviceName = devices[idx].Name;
+                _settings.InputDeviceId = devices[idx].Id;
+                SaveSettingsNow();
+            }
 
             _capture.Start(idx, preferredName: _settings.InputDeviceName, preferredId: _settings.InputDeviceId);
             RestoreAudioDeviceSelectionUi();
@@ -3901,7 +3911,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 AudioCaptureService.SampleRate,
                 outIdx,
                 volume01: drive,
-                preferredName: outNamePref);
+                preferredName: outNamePref,
+                preferredId: _settings.OutputDeviceId);
             await Task.Delay(80);
             if (!_playback.IsPlaying)
                 throw new InvalidOperationException(
@@ -5232,7 +5243,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 AudioCaptureService.SampleRate,
                 outIdx,
                 volume01: playGain,
-                preferredName: outNamePref);
+                preferredName: outNamePref,
+                preferredId: _settings.OutputDeviceId);
             await Task.Delay(80, ct);
             if (!_playback.IsPlaying)
                 throw new InvalidOperationException("Tune audio did not start — check Out device.");
@@ -5392,7 +5404,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 AudioCaptureService.SampleRate,
                 outIdx,
                 volume01: playGain,
-                preferredName: outNamePref);
+                preferredName: outNamePref,
+                preferredId: _settings.OutputDeviceId);
             await Task.Delay(80);
             if (!_playback.IsPlaying)
                 throw new InvalidOperationException(
@@ -5400,7 +5413,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
             await _cat.SetPttAsync(true, CatPttEnabled);
 
-            if (!string.IsNullOrWhiteSpace(_playback.ActiveDeviceName))
+            // Never adopt a fallback speaker as the saved TX output.
+            if (!string.IsNullOrWhiteSpace(_playback.ActiveDeviceName) &&
+                (string.IsNullOrWhiteSpace(_settings.OutputDeviceName) ||
+                 _playback.ActiveDeviceName.Equals(_settings.OutputDeviceName, StringComparison.OrdinalIgnoreCase) ||
+                 _playback.ActiveDeviceName.Contains(_settings.OutputDeviceName, StringComparison.OrdinalIgnoreCase)))
             {
                 _settings.OutputDeviceName = _playback.ActiveDeviceName;
                 int match = OutputDevices.ToList().FindIndex(n =>
