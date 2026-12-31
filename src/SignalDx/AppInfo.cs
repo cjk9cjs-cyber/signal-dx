@@ -18,7 +18,7 @@ public static class AppInfo
     /// Date this assembly version was cut. Update with every version bump
     /// (see .cursor/rules/bump-version.mdc).
     /// </summary>
-    public static readonly DateOnly VersionDate = new(2026, 12, 30); // 3.4.8
+    public static readonly DateOnly VersionDate = new(2026, 12, 31); // 3.4.9
 
     public static string Version
     {

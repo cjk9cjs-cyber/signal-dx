@@ -2378,6 +2378,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// </param>
     bool TryStartTxNowIfOurSlot(double? minRemainingSec = null)
     {
+        if (!DeferredTxAfterDecode.MayKeyNow(_deferTxUntilDecode)) return false;
         if (_txWatchdog.Tripped) return false;
         if (!EnableTx || IsTransmitting) return false;
         if (IsWsprMode)
@@ -4376,8 +4377,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             return;
 
         AppendDecodeLog($"background hits={fresh.Count}");
-        // A late decode can still answer a caller, but only before this slot's transmission starts.
-        PushDecodes(fresh, DecoderName, slotUtc, allowAutoReply: !IsTransmitting);
+        // Late hits may update the band list. Auto-reply only when it cannot steal
+        // this slot's decode-before-TX wait, and never release that wait here.
+        PushDecodes(
+            fresh,
+            DecoderName,
+            slotUtc,
+            allowAutoReply: DeferredTxAfterDecode.MayBackgroundAutoReply(IsTransmitting, _deferTxUntilDecode),
+            releaseDeferredTx: false);
     }
 
     static void AppendDecodeLog(string line)
@@ -4398,7 +4405,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    void PushDecodes(IReadOnlyList<DecodeHit> hits, string engineLabel, DateTime utc, bool allowAutoReply = true)
+    void PushDecodes(
+        IReadOnlyList<DecodeHit> hits,
+        string engineLabel,
+        DateTime utc,
+        bool allowAutoReply = true,
+        bool releaseDeferredTx = true)
     {
         void body()
         {
@@ -4479,8 +4491,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 Status = $"Decoded {hits.Count} ({engineLabel}) @ {utc:HH:mm:ss} UTC" +
                          (blockedCount > 0 ? $" · {blockedCount} blocked" : "");
 
-            // Key this slot now with the (possibly advanced) macro — do not wait another cycle.
-            FinishDeferredTxAfterDecode();
+            // Current RX pass: key this slot now with the (possibly advanced) macro.
+            // Contest background must not release the wait — it can arrive before this slot finishes decoding.
+            if (releaseDeferredTx)
+                FinishDeferredTxAfterDecode();
         }
 
         var dispatcher = Application.Current?.Dispatcher;
