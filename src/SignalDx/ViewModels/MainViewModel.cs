@@ -4565,24 +4565,26 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             string their = parts.Length >= 2 ? parts[1] : DxCall;
 
             // We already transmitted 73/RR73. Their reply ends the QSO — do not send another farewell.
-            if (AutoSequencer.FarewellAlreadySent(_seq.Phase, _signedOff) &&
-                _seq.Phase is not (QsoPhase.Sent73 or QsoPhase.SendingSeventyThree))
+            // Still offer the log if the first farewell never opened the dialog.
+            if (QsoLogPrompt.TheirReplyEndsQsoWithoutAnotherFarewell(_seq.Phase, _signedOff))
             {
                 _seq.MarkComplete();
                 EnableTx = false;
                 _deferTxUntilDecode = false;
                 PhaseLabel = _seq.Phase.ToString();
                 Status = $"QSO complete with {_seq.DxCall}";
+                OfferLogQsoIfNeeded($"{_seq.DxCall} sent 73 — review QSO");
                 return true;
             }
 
             // Already queued/sent RR73 or plain 73 — reciprocal farewell ends the call.
-            // Do not reopen the log window (first 73 already did).
+            // Offer the log if the first farewell never opened the dialog.
             if (_seq.Phase is QsoPhase.Sent73 or QsoPhase.SendingSeventyThree)
             {
                 if (!_seq.TryAdvanceFromDecode(hit.Message, _settings))
                     _seq.MarkComplete();
                 ApplySeqToUi(hit, $"QSO complete with {_seq.DxCall}");
+                OfferLogQsoIfNeeded($"QSO complete with {_seq.DxCall}");
                 return true;
             }
 
@@ -5472,11 +5474,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 _seq.Phase is QsoPhase.SendingSeventyThree &&
                 IsSeventyThreeMessage(message))
                 RestoreHoundCallFrequency();
-            // Only the first farewell opens the log — skip if DX already sent 73/RR73.
+            // After our 73/RR73, offer the log if the exchange completed and the dialog never opened.
             if (!wspr &&
-                IsSeventyThreeMessage(message) &&
-                !string.IsNullOrWhiteSpace(DxCall) &&
-                !_qsoLogPrompted)
+                QsoLogPrompt.ShouldOfferAfterOurFarewellTx(_qsoLogPrompted, DxCall, message))
                 promptLogAfterTx = true;
         }
         catch (Exception ex)
@@ -5956,10 +5956,21 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    void OfferLogQsoIfNeeded(string reason)
+    {
+        if (!QsoLogPrompt.ShouldOffer(_qsoLogPrompted, DxCall) &&
+            !QsoLogPrompt.ShouldOffer(_qsoLogPrompted, _seq.DxCall))
+            return;
+        if (string.IsNullOrWhiteSpace(DxCall) && !string.IsNullOrWhiteSpace(_seq.DxCall))
+            DxCall = _seq.DxCall;
+        PromptLogQso(reason);
+    }
+
     void PromptLogQso(string reason, bool force = false)
     {
         if (string.IsNullOrWhiteSpace(DxCall)) return;
         // Claim immediately so a reciprocal 73 cannot queue a second dialog.
+        // PromptLogQsoAsync releases the claim if the dialog never opens.
         if (!force)
         {
             if (_qsoLogPrompted || _logPromptOpen) return;
@@ -5981,10 +5992,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     async Task PromptLogQsoAsync(string reason, bool force = false)
     {
-        if (_logPromptOpen || string.IsNullOrWhiteSpace(DxCall)) return;
+        if (_logPromptOpen) return;
+        if (string.IsNullOrWhiteSpace(DxCall))
+        {
+            // Dialog never opened — allow the completing 73 exchange to offer it again.
+            if (!force)
+                _qsoLogPrompted = false;
+            return;
+        }
         if (!force && !_qsoLogPrompted)
             _qsoLogPrompted = true;
         _logPromptOpen = true;
+        bool dialogOpened = false;
         try
         {
             var entry = BuildQsoDraft();
@@ -5995,6 +6014,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 Title = $"Log QSO — {entry.DxCall}"
             };
             Status = reason;
+            dialogOpened = true;
             bool? ok = win.ShowDialog();
             if (ok == true)
                 await CommitQsoAsync(win.Entry);
@@ -6007,6 +6027,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         finally
         {
             _logPromptOpen = false;
+            if (!force && !dialogOpened)
+                _qsoLogPrompted = false;
         }
     }
 
