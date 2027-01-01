@@ -37,6 +37,9 @@ public partial class MainWindow : Window
         // Restore before first paint so CenterScreen does not win over saved bounds.
         SourceInitialized += (_, _) => RestoreWindowPlacement();
         Loaded += OnLoaded;
+        PreviewMouseDown += (_, _) => _vm.NoteOperatorActivity();
+        PreviewKeyDown += (_, _) => _vm.NoteOperatorActivity();
+        Activated += (_, _) => _vm.NoteOperatorActivity();
         SizeChanged += (_, _) => OnWindowGeometryChanged();
         LocationChanged += (_, _) => OnWindowGeometryChanged();
         MainLayoutGrid.SizeChanged += (_, _) => OnPaneGeometryChanged();

@@ -227,8 +227,36 @@
           <ColumnDefinition Width="*"/>
           <ColumnDefinition Width="220"/>
         </Grid.ColumnDefinitions>
-        <TextBlock Text="{Binding Status}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+        <TextBlock VerticalAlignment="Center">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock">
+              <Setter Property="Text" Value="{Binding Status}"/>
+              <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding WatchdogTripped}" Value="True">
+                  <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                  <Setter Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+          <TextBlock Text="{Binding WatchdogLabel}" Margin="0,0,14,0"
+                     Visibility="{Binding WatchdogLabelVisible, Converter={StaticResource BoolToVis}}"
+                     ToolTip="Tx watchdog minutes remaining. Resets on mouse, keyboard, QSO progress, or a changed TX message.">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding WatchdogTripped}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
           <TextBlock Text="{Binding CatStatus}" Foreground="{DynamicResource GoodBrush}" Margin="0,0,14,0"/>
           <TextBlock Text="{Binding RigFreqText}" Foreground="{DynamicResource AccentBrush}" Margin="0,0,10,0"/>
           <TextBlock Text="{Binding RigPttText}" Foreground="{DynamicResource WarnBrush}"/>

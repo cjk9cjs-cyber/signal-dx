@@ -26,7 +26,8 @@ public sealed record WsjtxStatus(
     string DxGrid,
     uint TrPeriod,
     string Config,
-    string TxMessage);
+    string TxMessage,
+    bool WatchdogTimeout = false);
 
 public sealed class WsjtxUdpLogger : IDisposable
 {
@@ -155,7 +156,7 @@ public sealed class WsjtxUdpLogger : IDisposable
         WriteUtf8(w, s.DeCall);
         WriteUtf8(w, s.DeGrid);
         WriteUtf8(w, s.DxGrid);
-        WriteBool(w, false);
+        WriteBool(w, s.WatchdogTimeout);
         WriteUtf8(w, "");
         WriteBool(w, false);
         w.Write((byte)0);
