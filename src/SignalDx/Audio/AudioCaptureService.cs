@@ -69,33 +69,24 @@ public sealed class AudioCaptureService : IDisposable
         if (devices.Count == 0)
             throw new InvalidOperationException("No WASAPI capture devices found.");
 
-        int idx = -1;
-        if (!string.IsNullOrWhiteSpace(preferredId))
+        var list = new AudioDeviceRestore.Device[devices.Count];
+        for (int i = 0; i < devices.Count; i++)
+            list[i] = new AudioDeviceRestore.Device(devices[i].FriendlyName, devices[i].ID);
+
+        var saved = new AudioDeviceRestore.SavedChoice(
+            preferredName ?? "",
+            preferredId ?? "",
+            deviceNumber);
+        var restore = AudioDeviceRestore.Restore(list, saved);
+        if (restore.HasSavedPreference && !restore.FoundSaved)
         {
-            for (int i = 0; i < devices.Count; i++)
-            {
-                if (devices[i].ID.Equals(preferredId, StringComparison.OrdinalIgnoreCase))
-                {
-                    idx = i;
-                    break;
-                }
-            }
+            throw new InvalidOperationException(
+                $"Saved capture device '{preferredName}' is not available.");
         }
 
-        if (idx < 0 && !string.IsNullOrWhiteSpace(preferredName))
-        {
-            for (int i = 0; i < devices.Count; i++)
-            {
-                if (devices[i].FriendlyName.Equals(preferredName, StringComparison.OrdinalIgnoreCase))
-                {
-                    idx = i;
-                    break;
-                }
-            }
-        }
-
-        if (idx < 0)
-            idx = deviceNumber < 0 ? 0 : Math.Min(deviceNumber, devices.Count - 1);
+        int idx = restore.LiveIndex < 0
+            ? (deviceNumber < 0 ? 0 : Math.Min(deviceNumber, devices.Count - 1))
+            : restore.LiveIndex;
 
         DeviceNumber = idx;
         var device = devices[idx];

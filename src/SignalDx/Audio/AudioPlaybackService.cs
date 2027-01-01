@@ -47,12 +47,14 @@ public sealed class AudioPlaybackService : IDisposable
 
     /// <param name="volume01">Initial 0–1 TX drive (ALC audio level); change later via <see cref="Gain"/>.</param>
     /// <param name="preferredName">When set, pick this WASAPI render device by friendly name.</param>
+    /// <param name="preferredId">When set, pick this WASAPI render device by endpoint ID first.</param>
     public void PlayMono(
         float[] samples,
         int sampleRate = AudioCaptureService.SampleRate,
         int deviceNumber = -1,
         float volume01 = 1f,
-        string? preferredName = null)
+        string? preferredName = null,
+        string? preferredId = null)
     {
         Stop();
         if (samples is null || samples.Length == 0)
@@ -69,7 +71,7 @@ public sealed class AudioPlaybackService : IDisposable
         if (devices.Count == 0)
             throw new InvalidOperationException("No WASAPI playback devices found.");
 
-        int idx = ResolveDeviceIndex(devices, preferredName, deviceNumber);
+        int idx = ResolveDeviceIndex(devices, preferredName, preferredId, deviceNumber);
         _device = devices[idx];
         ActiveDeviceName = _device.FriendlyName;
 
@@ -84,26 +86,27 @@ public sealed class AudioPlaybackService : IDisposable
             throw new InvalidOperationException($"WASAPI failed to start on '{ActiveDeviceName}'.");
     }
 
-    static int ResolveDeviceIndex(MMDeviceCollection devices, string? preferredName, int deviceNumber)
+    static int ResolveDeviceIndex(
+        MMDeviceCollection devices,
+        string? preferredName,
+        string? preferredId,
+        int deviceNumber)
     {
-        if (!string.IsNullOrWhiteSpace(preferredName))
-        {
-            for (int i = 0; i < devices.Count; i++)
-            {
-                if (devices[i].FriendlyName.Equals(preferredName, StringComparison.OrdinalIgnoreCase))
-                    return i;
-            }
+        var list = new AudioDeviceRestore.Device[devices.Count];
+        for (int i = 0; i < devices.Count; i++)
+            list[i] = new AudioDeviceRestore.Device(devices[i].FriendlyName, devices[i].ID);
 
-            for (int i = 0; i < devices.Count; i++)
-            {
-                if (devices[i].FriendlyName.Contains(preferredName, StringComparison.OrdinalIgnoreCase) ||
-                    preferredName.Contains(devices[i].FriendlyName, StringComparison.OrdinalIgnoreCase))
-                    return i;
-            }
+        var saved = new AudioDeviceRestore.SavedChoice(preferredName ?? "", preferredId ?? "", deviceNumber);
+        var restore = AudioDeviceRestore.Restore(list, saved);
+        if (restore.HasSavedPreference && !restore.FoundSaved)
+        {
+            throw new InvalidOperationException(
+                $"Saved playback device '{preferredName}' is not available.");
         }
 
-        if (deviceNumber < 0) return 0;
-        return Math.Min(deviceNumber, devices.Count - 1);
+        if (restore.LiveIndex < 0)
+            return 0;
+        return restore.LiveIndex;
     }
 
     public void Stop()
