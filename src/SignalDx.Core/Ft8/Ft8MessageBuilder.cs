@@ -150,6 +150,16 @@ public static class Ft8MessageBuilder
         return (dx, g, false);
     }
 
+    /// <summary>True for an unresolved FT8 hash token such as <c>&lt;...&gt;</c> or <c>...</c>.</summary>
+    public static bool IsUnresolvedHashToken(string? token)
+    {
+        if (string.IsNullOrWhiteSpace(token)) return false;
+        token = token.Trim();
+        if (token is "..." or "<...>" or "<.>" or "<..>") return true;
+        return token.Length >= 3 && token[0] == '<' && token[^1] == '>' &&
+               token[1..^1].All(c => c == '.');
+    }
+
     /// <summary>"&lt;K1ABC&gt;" (hash resolved by the decoder) becomes "K1ABC"; "&lt;...&gt;" stays unresolved.</summary>
     public static string? UnwrapHashed(string? s)
     {

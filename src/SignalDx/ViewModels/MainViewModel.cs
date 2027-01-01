@@ -3490,6 +3490,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     void ClearActivityPanesForDialChange()
     {
         ClearActivityPanes();
+        _jtdx.ResetHeardCalls();
         RxHz = TxHz;
     }
 
@@ -3499,6 +3500,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _jtdxDecodeSeq++;
         _deferTxUntilDecode = false;
         _jtdx.CancelInFlight();
+        _jtdx.ResetHeardCalls();
         ClearActivityPanes();
     }
 
