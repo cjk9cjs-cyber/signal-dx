@@ -164,6 +164,55 @@ public class JtdxDecoderTests
     }
 
     [Fact]
+    public void ParseOutput_RestoresCallHeardOnEarlierCqWhenLaterSlotHashesIt()
+    {
+        var svc = new JtdxDecoderService();
+        var station = new StationSettings { MyCall = "K9CJS", MyGrid = "EN52", Mode = "FT8" };
+
+        var cq = svc.ParseOutput(
+            "171900 -15  0.6 2409 ~ CQ VP2MAA FK86\n<DecodeFinished>",
+            station,
+            new DateTime(2027, 1, 1, 17, 19, 0, DateTimeKind.Utc),
+            "FT8");
+        Assert.Equal("VP2MAA", cq[0].DxCall);
+        Assert.Equal("CQ VP2MAA FK86", cq[0].Message);
+
+        var qso = svc.ParseOutput(
+            "171915 -12  0.4 2409 ~ KA1MXL <...> R-12\n<DecodeFinished>",
+            station,
+            new DateTime(2027, 1, 1, 17, 19, 15, DateTimeKind.Utc),
+            "FT8");
+        Assert.Single(qso);
+        Assert.Equal("KA1MXL VP2MAA R-12", qso[0].Message);
+        Assert.Equal("VP2MAA", qso[0].DxCall);
+        Assert.False(qso[0].IsToMe);
+
+        var partner = svc.ParseOutput(
+            "171930 -10  0.3 1810 ~ <...> KA1MXL RR73\n<DecodeFinished>",
+            station,
+            new DateTime(2027, 1, 1, 17, 19, 30, DateTimeKind.Utc),
+            "FT8");
+        Assert.Equal("VP2MAA KA1MXL RR73", partner[0].Message);
+        Assert.Equal("KA1MXL", partner[0].DxCall);
+    }
+
+    [Fact]
+    public void ParseOutput_LeavesUnresolvedHashWhenCallWasNeverHeard()
+    {
+        var svc = new JtdxDecoderService();
+        var station = new StationSettings { MyCall = "K9CJS", MyGrid = "EN52", Mode = "FT8" };
+        var hits = svc.ParseOutput(
+            "171915 -12  0.4 1500 ~ K9CJS <...> FN42\n<DecodeFinished>",
+            station,
+            new DateTime(2027, 1, 1, 17, 19, 15, DateTimeKind.Utc),
+            "FT8");
+        Assert.Single(hits);
+        Assert.Equal("K9CJS <...> FN42", hits[0].Message);
+        Assert.True(hits[0].IsToMe);
+        Assert.Null(hits[0].DxCall);
+    }
+
+    [Fact]
     public void FindJt9_locates_installed_binary_when_present()
     {
         string? path = JtdxPaths.FindJt9();

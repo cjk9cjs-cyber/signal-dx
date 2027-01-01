@@ -431,6 +431,7 @@ public class AutoSequencerTests
 
         // Random "<...> OTHER -10" must not become our QSO while calling CQ.
         Assert.False(seq.TryAdvanceFromDecode("<...> EA5IXU -10", station));
+        Assert.False(seq.TryAdvanceFromDecode("<...> K9CJS -10", station));
         Assert.Equal(QsoPhase.CallingCq, seq.Phase);
         Assert.Equal("", seq.DxCall);
     }

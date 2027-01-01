@@ -21,6 +21,7 @@ public sealed class JtdxDecoderService : IDisposable
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     readonly Dictionary<string, string> _gridByCall = new(StringComparer.OrdinalIgnoreCase);
+    readonly HeardCallTable _heardCalls = new();
     readonly object _procGate = new();
     Process? _running;
     CancellationTokenSource? _cts;
@@ -29,6 +30,13 @@ public sealed class JtdxDecoderService : IDisposable
     TaskCompletionSource<IReadOnlyList<DecodeHit>>? _backgroundDone;
 
     public bool IsBusy => Interlocked.CompareExchange(ref _busy, 0, 0) != 0;
+
+    /// <summary>Drop remembered calls after a band or mode change so Hz matches stay on this band.</summary>
+    public void ResetHeardCalls()
+    {
+        _heardCalls.Clear();
+        _gridByCall.Clear();
+    }
 
     /// <summary>True after the RX pass has been handed back and the Contest background pass is still running.</summary>
     public bool IsBackgroundRunning => Interlocked.CompareExchange(ref _backgroundRunning, 0, 0) != 0;
@@ -437,7 +445,73 @@ public sealed class JtdxDecoderService : IDisposable
                 hits.Add(hit);
         }
 
-        return hits.OrderBy(h => h.Hz).ToList();
+        return ResolveHeardHashes(hits, station).OrderBy(h => h.Hz).ToList();
+    }
+
+    IReadOnlyList<DecodeHit> ResolveHeardHashes(List<DecodeHit> hits, StationSettings station)
+    {
+        foreach (var hit in hits)
+            _heardCalls.Remember(hit);
+
+        var resolved = RewriteHits(hits, station);
+        // A restored transmitter hash can identify the partner on another decode
+        // in the same slot, so run a second pass after those calls are remembered.
+        return RewriteHits(resolved, station);
+    }
+
+    List<DecodeHit> RewriteHits(IReadOnlyList<DecodeHit> hits, StationSettings station)
+    {
+        var resolved = new List<DecodeHit>(hits.Count);
+        foreach (var hit in hits)
+        {
+            string rewritten = _heardCalls.ResolveMessage(hit.Message, hit.Hz, hit.Utc, station.MyCall);
+            var next = rewritten.Equals(hit.Message, StringComparison.Ordinal)
+                ? hit
+                : RebuildHit(hit, rewritten, station);
+            resolved.Add(next);
+            if (!ReferenceEquals(next, hit))
+                _heardCalls.Remember(next);
+        }
+        return resolved;
+    }
+
+    DecodeHit RebuildHit(DecodeHit hit, string message, StationSettings station)
+    {
+        var parsed = Ft8MessageBuilder.Parse(message);
+        string? dxCall = parsed.DxCall;
+        string? dxGrid = parsed.DxGrid;
+        if (!string.IsNullOrWhiteSpace(dxCall))
+        {
+            if (!string.IsNullOrWhiteSpace(dxGrid))
+                _gridByCall[dxCall] = dxGrid;
+            else if (_gridByCall.TryGetValue(dxCall, out string? knownGrid))
+                dxGrid = knownGrid;
+        }
+        string my = (station.MyCall ?? "").Trim();
+        string firstCall = Ft8MessageBuilder.UnwrapHashed(message.Split(' ', 2)[0]) ?? "";
+        bool isToMe = !string.IsNullOrEmpty(my) &&
+                      firstCall.Equals(my, StringComparison.OrdinalIgnoreCase) &&
+                      !HeardCallTable.IsUnresolvedHashToken(message.Split(' ', 2)[0]);
+        var (country, state) = StationLocation.FromCallAndGrid(dxCall, dxGrid);
+        double? miles = Maidenhead.DistanceMiles(station.MyGrid, dxGrid);
+
+        return new DecodeHit
+        {
+            Utc = hit.Utc,
+            Mode = hit.Mode,
+            Hz = hit.Hz,
+            SnrDb = hit.SnrDb,
+            Dt = hit.Dt,
+            Message = message,
+            DxCall = dxCall,
+            DxGrid = dxGrid,
+            Country = country,
+            State = state,
+            IsNew = !string.IsNullOrWhiteSpace(dxCall),
+            IsCq = parsed.IsCq,
+            IsToMe = isToMe,
+            DistanceMiles = miles is double mi ? Math.Round(mi) : null
+        };
     }
 
     DecodeHit? TryParseLine(string line, StationSettings station, DateTime slotUtc, string mode)
