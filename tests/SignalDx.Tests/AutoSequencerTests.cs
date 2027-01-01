@@ -304,6 +304,41 @@ public class AutoSequencerTests
     }
 
     [Fact]
+    public void RestoredVp2maaReply_AdvancesOnPlainAndBracketedForms()
+    {
+        var station = new StationSettings { MyCall = "K9CJS", MyGrid = "EN52" };
+
+        var report = new AutoSequencer();
+        report.StartWorking("VP2MAA", "FK86", "-12");
+        Assert.True(report.TryAdvanceFromDecode("K9CJS VP2MAA -12", station));
+        Assert.Equal(QsoPhase.SentRogerReport, report.Phase);
+        Assert.Equal("VP2MAA", report.DxCall);
+
+        var roger = new AutoSequencer();
+        roger.StartWorking("VP2MAA", "FK86", "-12");
+        roger.RecordTransmitted("VP2MAA K9CJS -12");
+        Assert.True(roger.TryAdvanceFromDecode("K9CJS VP2MAA R-12", station));
+        Assert.Equal(QsoPhase.Sent73, roger.Phase);
+
+        var farewell = new AutoSequencer();
+        farewell.StartWorking("VP2MAA", "FK86", "-12");
+        farewell.SetManualPhase(QsoPhase.SentRogerReport, "VP2MAA", "FK86", "-12");
+        Assert.True(farewell.TryAdvanceFromDecode("K9CJS VP2MAA RR73", station));
+        Assert.Equal(QsoPhase.Complete, farewell.Phase);
+
+        var hashedAddressee = new AutoSequencer();
+        hashedAddressee.StartWorking("VP2MAA", "FK86", "-12");
+        Assert.True(hashedAddressee.TryAdvanceFromDecode("<K9CJS> VP2MAA -12", station));
+        Assert.Equal(QsoPhase.SentRogerReport, hashedAddressee.Phase);
+
+        var hashedSender = new AutoSequencer();
+        hashedSender.StartWorking("VP2MAA", "FK86", "-12");
+        Assert.True(hashedSender.TryAdvanceFromDecode("K9CJS <VP2MAA> -12", station));
+        Assert.Equal("VP2MAA", hashedSender.DxCall);
+        Assert.Equal(QsoPhase.SentRogerReport, hashedSender.Phase);
+    }
+
+    [Fact]
     public void UnresolvedHashedCall_IsNotArmed()
     {
         var station = new StationSettings { MyCall = "K9CJS", MyGrid = "EN52" };

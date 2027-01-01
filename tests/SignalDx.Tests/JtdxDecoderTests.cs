@@ -164,36 +164,96 @@ public class JtdxDecoderTests
     }
 
     [Fact]
-    public void ParseOutput_RestoresCallHeardOnEarlierCqWhenLaterSlotHashesIt()
+    public void ParseOutput_LeavesDecoderHashTextUnchanged()
     {
         var svc = new JtdxDecoderService();
         var station = new StationSettings { MyCall = "K9CJS", MyGrid = "EN52", Mode = "FT8" };
 
         var cq = svc.ParseOutput(
-            "171900 -15  0.6 2409 ~ CQ VP2MAA FK86\n<DecodeFinished>",
+            "171900 -15  0.6 1500 ~ CQ VP2MAA FK86\n<DecodeFinished>",
             station,
             new DateTime(2027, 1, 1, 17, 19, 0, DateTimeKind.Utc),
             "FT8");
         Assert.Equal("VP2MAA", cq[0].DxCall);
-        Assert.Equal("CQ VP2MAA FK86", cq[0].Message);
 
-        var qso = svc.ParseOutput(
-            "171915 -12  0.4 2409 ~ KA1MXL <...> R-12\n<DecodeFinished>",
+        var hashed = svc.ParseOutput(
+            "171915 -12  0.4 1810 ~ K9CJS <...> -12\n<DecodeFinished>",
             station,
             new DateTime(2027, 1, 1, 17, 19, 15, DateTimeKind.Utc),
             "FT8");
-        Assert.Single(qso);
-        Assert.Equal("KA1MXL VP2MAA R-12", qso[0].Message);
-        Assert.Equal("VP2MAA", qso[0].DxCall);
-        Assert.False(qso[0].IsToMe);
+        Assert.Single(hashed);
+        Assert.Equal("K9CJS <...> -12", hashed[0].Message);
+        Assert.True(hashed[0].IsToMe);
+        Assert.Null(hashed[0].DxCall);
 
-        var partner = svc.ParseOutput(
-            "171930 -10  0.3 1810 ~ <...> KA1MXL RR73\n<DecodeFinished>",
+        var resolved = svc.ParseOutput(
+            "171915 -12  0.4 1810 ~ K9CJS VP2MAA -12\n171915 -12  0.4 1820 ~ K9CJS <VP2MAA> -12\n<DecodeFinished>",
             station,
-            new DateTime(2027, 1, 1, 17, 19, 30, DateTimeKind.Utc),
+            new DateTime(2027, 1, 1, 17, 19, 15, DateTimeKind.Utc),
             "FT8");
-        Assert.Equal("VP2MAA KA1MXL RR73", partner[0].Message);
-        Assert.Equal("KA1MXL", partner[0].DxCall);
+        Assert.Equal("VP2MAA", resolved.First(h => h.Hz == 1810).DxCall);
+        Assert.Equal("VP2MAA", resolved.First(h => h.Hz == 1820).DxCall);
+        Assert.True(resolved.First(h => h.Hz == 1820).IsToMe);
+    }
+
+    [Fact]
+    public async Task DecodeSlot_KeepsNativeHashAcrossPeriodsOnADifferentHz()
+    {
+        string? jt9 = JtdxPaths.FindJt9();
+        if (jt9 is null || Ft8CodePaths.FindFt8Code() is null)
+            return;
+
+        var station = new StationSettings
+        {
+            MyCall = "K9CJS",
+            MyGrid = "EN52",
+            Mode = "FT8",
+            RxHz = 1500,
+            JtdxDecodeDepth = 1,
+            JtdxJt9Path = jt9
+        };
+
+        using var svc = new JtdxDecoderService();
+        var t0 = new DateTime(2027, 1, 1, 19, 8, 0, DateTimeKind.Utc);
+        var cq = await svc.DecodeSlotAsync(
+            PadSlot(Ft8ToneGenerator.Generate("CQ VP2MAA FK86", 1500)),
+            station,
+            t0);
+        await svc.BackgroundCompletion;
+        Assert.Contains(cq, h => h.Message.Contains("CQ VP2MAA", StringComparison.Ordinal));
+
+        var hashed = await svc.DecodeSlotAsync(
+            PadSlot(Ft8ToneGenerator.Generate("K9CJS <VP2MAA> -12", 1810)),
+            station,
+            t0.AddSeconds(15));
+        await svc.BackgroundCompletion;
+        var reply = Assert.Single(hashed);
+        Assert.Contains("VP2MAA", reply.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("<...>", reply.Message, StringComparison.Ordinal);
+        Assert.Equal("VP2MAA", reply.DxCall);
+        Assert.True(reply.IsToMe);
+
+        var seq = new AutoSequencer();
+        seq.StartWorking("VP2MAA", "FK86", "-12");
+        Assert.True(seq.TryAdvanceFromDecode(reply.Message, station));
+        Assert.Equal(QsoPhase.SentRogerReport, seq.Phase);
+
+        svc.ResetHeardCalls();
+        var afterBand = await svc.DecodeSlotAsync(
+            PadSlot(Ft8ToneGenerator.Generate("K9CJS <VP2MAA> R-12", 1900)),
+            station,
+            t0.AddSeconds(30));
+        await svc.BackgroundCompletion;
+        var forgotten = Assert.Single(afterBand);
+        Assert.Contains("<...>", forgotten.Message, StringComparison.Ordinal);
+        Assert.False(seq.TryAdvanceFromDecode(forgotten.Message, station));
+    }
+
+    static float[] PadSlot(float[] audio)
+    {
+        var slot = new float[48000 * 15];
+        Array.Copy(audio, slot, Math.Min(audio.Length, slot.Length));
+        return slot;
     }
 
     [Fact]
